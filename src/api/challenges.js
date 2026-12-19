@@ -1,21 +1,14 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from './config';
+import { localDay } from './profile';
 
-// Helper to get auth headers
-const getAuthHeaders = async () => {
-  const token = await AsyncStorage.getItem('token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
-
-// Save challenge progress
+// Save challenge progress. local_date lets the server credit the streak to the right day
+// (cardio challenges like swim, sprint and cycle keep the streak going).
 export async function saveChallengeProgress(data) {
   try {
-    const headers = await getAuthHeaders();
-    const res = await axios.post(`${API_URL}/challenge-progress`, data, { headers });
+    const res = await axios.post(`${API_URL}/challenge-progress`, { ...data, local_date: localDay() });
     return res.data;
   } catch (err) {
-    console.log('saveChallengeProgress error:', err);
     throw err.response ? err.response.data : { message: 'Network error' };
   }
 }
@@ -23,12 +16,20 @@ export async function saveChallengeProgress(data) {
 // Get challenge progress
 export async function getChallengeProgress(userId, challengeName) {
   try {
-    const headers = await getAuthHeaders();
     const name = encodeURIComponent(challengeName);
-    const res  = await axios.get(`${API_URL}/challenge-progress/${userId}/${name}`, { headers });
+    const res  = await axios.get(`${API_URL}/challenge-progress/${userId}/${name}`);
     return res.data;
   } catch (err) {
-    console.log('getChallengeProgress error:', err);
+    throw err.response ? err.response.data : { message: 'Network error' };
+  }
+}
+
+// Get every challenge session for a user (all challenge types)
+export async function getAllChallengeProgress(userId) {
+  try {
+    const res = await axios.get(`${API_URL}/challenge-progress/${userId}`);
+    return res.data;
+  } catch (err) {
     throw err.response ? err.response.data : { message: 'Network error' };
   }
 }

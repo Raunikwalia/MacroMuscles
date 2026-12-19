@@ -1,1 +1,11 @@
-export const API_URL = 'https://macromuscles.onrender.com/api';
+// Backend location. The API lives under /api; legal pages are served from the root.
+// Override for local development: EXPO_PUBLIC_SERVER_URL=http://192.168.1.20:3000 npx expo start
+export const SERVER_URL = process.env.EXPO_PUBLIC_SERVER_URL || 'https://macromuscles.onrender.com';
+export const API_URL = `${SERVER_URL}/api`;
+
+// Public pages required by the App Store (also linked from Register and Settings)
+export const PRIVACY_URL = `${SERVER_URL}/privacy`;
+export const TERMS_URL = `${SERVER_URL}/terms`;
+
+// TODO before launch: change to the inbox you'll actually read
+export const SUPPORT_EMAIL = 'support@macromuscles.app';

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -31,6 +31,9 @@ export default function Friends({ navigation }) {
   const [searching, setSearching] = useState(false);
   const [activeTab, setActiveTab] = useState('friends'); // 'friends', 'requests', 'search'
   const [recentSearches, setRecentSearches] = useState([]);
+  const searchTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(searchTimer.current), []);
 
   useEffect(() => {
     loadUserData();
@@ -47,7 +50,6 @@ export default function Friends({ navigation }) {
         ]);
       }
     } catch (error) {
-      console.error('Error loading user data:', error);
     } finally {
       setLoading(false);
     }
@@ -58,7 +60,6 @@ export default function Friends({ navigation }) {
       const friendsData = await getFriends(id);
       setFriends(friendsData);
     } catch (error) {
-      console.error('Error loading friends:', error);
       Alert.alert('Error', 'Failed to load friends');
     }
   };
@@ -68,32 +69,26 @@ export default function Friends({ navigation }) {
       const requestsData = await getFriendRequests(id);
       setFriendRequests(requestsData);
     } catch (error) {
-      console.error('Error loading friend requests:', error);
       Alert.alert('Error', 'Failed to load friend requests');
     }
   };
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return;
+  const handleSearch = async (queryArg, { quiet = false } = {}) => {
+    const query = (typeof queryArg === 'string' ? queryArg : searchQuery).trim();
+    if (query.length < 2) return;
     
     try {
       setSearching(true);
-      const results = await searchUsers(searchQuery);
+      const results = await searchUsers(query);
       
       // Filter out current user from results and handle MongoDB _id
       const filteredResults = results.filter(user => user._id !== userId && user.id !== userId);
       
       setSearchResults(filteredResults);
       setActiveTab('search');
-      addToRecentSearches(searchQuery);
-      
-      if (filteredResults.length === 0) {
-        // Show a helpful message when no results are found
-        Alert.alert('No Results', `No users found matching "${searchQuery}". Try a different search term.`);
-      }
+      if (!quiet) addToRecentSearches(query);
     } catch (error) {
-      console.error('Error searching users:', error);
-      Alert.alert('Search Error', error.message || 'Failed to search users');
+      if (!quiet) Alert.alert('Search Error', error.message || 'Failed to search users');
     } finally {
       setSearching(false);
     }
@@ -102,12 +97,10 @@ export default function Friends({ navigation }) {
   // Real-time search with debouncing
   const handleSearchChange = (text) => {
     setSearchQuery(text);
+    clearTimeout(searchTimer.current);
     if (text.trim().length >= 2) {
-      // Debounce search for better performance
-      const timeoutId = setTimeout(() => {
-        handleSearch();
-      }, 300); // Reduced from 500ms to 300ms for better responsiveness
-      return () => clearTimeout(timeoutId);
+      // Debounce: search 400ms after the user stops typing
+      searchTimer.current = setTimeout(() => handleSearch(text, { quiet: true }), 400);
     } else {
       setSearchResults([]);
       setActiveTab('friends');
@@ -127,7 +120,7 @@ export default function Friends({ navigation }) {
   // Handle recent search selection
   const handleRecentSearch = (query) => {
     setSearchQuery(query);
-    handleSearch();
+    handleSearch(query);
   };
 
   const handleSendFriendRequest = async (friendId) => {
@@ -146,7 +139,6 @@ export default function Friends({ navigation }) {
       });
       setSearchResults(updatedResults);
     } catch (error) {
-      console.error('Error sending friend request:', error);
       Alert.alert('Error', error.message || 'Failed to send friend request');
     }
   };
@@ -167,7 +159,6 @@ export default function Friends({ navigation }) {
       
       Alert.alert('Success', `Friend request ${status}`);
     } catch (error) {
-      console.error('Error responding to friend request:', error);
       Alert.alert('Error', `Failed to ${status} friend request`);
     }
   };
@@ -182,7 +173,7 @@ export default function Friends({ navigation }) {
           </View>
           <View>
             <Text style={styles.userName}>{item.name}</Text>
-            <Text style={styles.userEmail}>{item.email}</Text>
+            <Text style={styles.userEmail}>Friend</Text>
           </View>
         </View>
         
@@ -207,7 +198,7 @@ export default function Friends({ navigation }) {
           </View>
           <View>
             <Text style={styles.userName}>{item.name}</Text>
-            <Text style={styles.userEmail}>{item.email}</Text>
+            <Text style={styles.userEmail}>Wants to be your friend</Text>
           </View>
         </View>
         
@@ -246,7 +237,7 @@ export default function Friends({ navigation }) {
           </View>
           <View>
             <Text style={styles.userName}>{item.name}</Text>
-            <Text style={styles.userEmail}>{item.email}</Text>
+            <Text style={styles.userEmail}>MacroMuscles member</Text>
           </View>
         </View>
         

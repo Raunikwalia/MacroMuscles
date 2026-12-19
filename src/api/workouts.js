@@ -1,18 +1,10 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from './config';
-
-// Helper to get auth headers
-const getAuthHeaders = async () => {
-  const token = await AsyncStorage.getItem('token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
 
 // Save workout history
 export const saveWorkoutHistory = async (workoutData) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/workout-history`, workoutData, { headers });
+    const response = await axios.post(`${API_URL}/workout-history`, workoutData);
     return response.data;
   } catch (error) {
     throw error.response ? error.response.data : { message: 'Network error' };
@@ -22,10 +14,29 @@ export const saveWorkoutHistory = async (workoutData) => {
 // Get workout history for a user
 export const getWorkoutHistory = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/workout-history/${userId}`, { headers });
+    const response = await axios.get(`${API_URL}/workout-history/${userId}`);
     return response.data;
   } catch (error) {
     throw error.response ? error.response.data : { message: 'Network error' };
   }
 }; 
+
+// Delete one of your own workouts
+export const deleteWorkout = async (workoutId) => {
+  try {
+    const response = await axios.delete(`${API_URL}/workout-history/${workoutId}`);
+    return response.data;
+  } catch (error) {
+    throw error.response ? error.response.data : { message: 'Network error' };
+  }
+};
+
+// Recent sessions (workouts + challenges) with the muscle groups they trained
+export const getMuscleRecovery = async () => {
+  try {
+    const response = await axios.get(`${API_URL}/muscle-recovery`);
+    return response.data.sessions || [];
+  } catch (error) {
+    throw error.response ? error.response.data : { message: 'Network error' };
+  }
+};

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import HealthDisclaimer from '../../components/HealthDisclaimer';
 
 export default function DietDetail({ route }) {
   const navigation = useNavigation();
@@ -28,6 +29,7 @@ export default function DietDetail({ route }) {
             <Text style={styles.dietName}>{diet.name}</Text>
           </View>
           <Text style={styles.dietDesc}>{diet.description}</Text>
+          <HealthDisclaimer color="#777" />
           <View style={{ flexDirection: 'row', marginVertical: 10, flexWrap: 'wrap' }}>
             {diet.features.map((f, i) => (
               <View key={i} style={[styles.featureBadge, { backgroundColor: diet.color + '22' }]}> 

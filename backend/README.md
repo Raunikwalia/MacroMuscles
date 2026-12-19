@@ -1,119 +1,68 @@
-Deployment (Fly.io)
-
-1) Prereqs
-- Install Docker
-- Install Fly CLI: https://fly.io/docs/hands-on/install-flyctl/
-
-2) Add secrets (after app launch)
-- JWT_SECRET: your secret
-- MONGODB_URI: Atlas connection string
-
-3) Commands
-- flyctl launch (choose Node, set internal port = 3000)
-- flyctl secrets set JWT_SECRET=... MONGODB_URI=...
-- flyctl deploy
-
-Health check: GET /api/health returns { status: 'ok' }
 # MacroMuscles Backend
 
-This is the backend server for the MacroMuscles fitness app, built with Node.js, Express, and MongoDB.
+Express + MongoDB API for the MacroMuscles app.
 
-## Setup Instructions
+## Setup
 
-### Prerequisites
-- Node.js (v14 or higher)
-- MongoDB (local or cloud instance)
-
-### Installation
-
-1. Install dependencies:
 ```bash
+cp .env.example .env   # fill in values
 npm install
+npm run dev            # or: npm start
 ```
 
-2. Create a `.env` file in the backend directory with the following variables:
-```
-MONGODB_URI=mongodb://localhost:27017/macromuscles
-JWT_SECRET=your_jwt_secret_key_here
-PORT=3000
-```
+Requires Node 20+.
 
-3. Start the server:
-```bash
-# Development mode
-npm run dev
+## Environment variables
 
-# Production mode
-npm start
-```
+| Variable | Required | Purpose |
+|---|---|---|
+| `MONGODB_URI` | yes | MongoDB connection string (e.g. Atlas) |
+| `JWT_SECRET` | yes | Long random string used to sign login tokens (`openssl rand -hex 32`). The server refuses to start without it. |
+| `PORT` | no | Defaults to 3000 |
+| `NODE_ENV` | no | Set to `production` in production |
+| `SUPPORT_EMAIL` | recommended | Contact address shown on `/privacy` and `/terms` |
+| `ADMIN_KEY` | recommended | Password for the `/admin` moderation page. Without it, admin routes are disabled. |
+| `ADMIN_EMAIL` | recommended | Gets an email for every new report |
+| `RESEND_API_KEY`, `EMAIL_FROM` | recommended | Sends password reset codes and report emails via [Resend](https://resend.com). Without these, reset codes are only printed to the server log in development. |
 
-### MongoDB Atlas Setup (Recommended)
+Never commit `.env`. It is in `.gitignore`.
 
-1. Create a MongoDB Atlas account
-2. Create a new cluster
-3. Get your connection string
-4. Update the `MONGODB_URI` in your `.env` file:
-```
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/macromuscles
-```
+## Public pages
 
-### API Endpoints
+- `GET /privacy`: Privacy Policy (link this in App Store Connect)
+- `GET /terms`: Terms of Use
+- `GET /admin`: moderation queue (enter `ADMIN_KEY`)
+- `GET /api/health`: health check
 
-#### Authentication
-- `POST /api/register` - Register a new user
-- `POST /api/login` - Login user
-- `POST /api/forgot-password` - Request password reset
+## Moderation
 
-#### Workout Management
-- `POST /api/workout-history` - Save workout history
-- `GET /api/workout-history/:userId` - Get user's workout history
+Users can report posts, comments and users, and block other users. A post or comment with 3 open reports is hidden automatically until reviewed. Open `/admin` on your server, enter your `ADMIN_KEY`, and for each report choose:
 
-#### Challenges
-- `POST /api/challenge-progress` - Save challenge progress
-- `GET /api/challenge-progress/:userId/:challengeName` - Get challenge progress
+- **Dismiss**: keep the content (un-hides it if it was auto-hidden)
+- **Remove content**: hide the post or comment
+- **Remove + ban user**: hide it, suspend the account and hide all their content
 
-#### Nutrition Tracking
-- `POST /api/nutrition/daily` - Save daily nutrition
-- `GET /api/nutrition/daily/:userId/:date` - Get daily nutrition
-- `GET /api/nutrition/weekly/:userId` - Get weekly nutrition
+Apple expects reports to be acted on within 24 hours, so check it daily (or set `ADMIN_EMAIL`).
 
-#### User Goals
-- `POST /api/goals` - Create/update user goal
-- `GET /api/goals/:userId` - Get user's current goal
+## Security model
 
-#### User Profile
-- `POST /api/profile` - Update user profile
-- `GET /api/profile/:userId` - Get user profile
+- Every route except register, login, forgot/reset password and health requires `Authorization: Bearer <token>`.
+- The user is always taken from the token. Routes with a `:userId` for private data (history, nutrition, goals, measurements, stats, feed) return 403 for anyone else's ID.
+- Auth endpoints are rate-limited per IP. Write endpoints are rate-limited per account (30/min), so users sharing a carrier or gym IP don't throttle each other.
+- `DELETE /api/account` permanently removes the user and all their data.
 
-#### Personal Bests
-- `POST /api/personal-bests` - Save personal best
-- `GET /api/personal-bests/:userId` - Get user's personal bests
+## Muscle recovery map
 
-#### Statistics & Achievements
-- `GET /api/statistics/:userId` - Get user statistics
-- `POST /api/statistics/update` - Update user statistics
-- `GET /api/achievements/:userId` - Get user achievements
+- Every workout (`POST /api/workout-history`) and challenge (`POST /api/challenge-progress`) is stored with `muscle_groups`. The app sends the muscles from the exercises completed; if it doesn't, the server infers them from the workout/challenge name (`lib/muscles.js`). Records saved before this feature are inferred when read.
+- `GET /api/muscle-recovery`: your sessions from the last 9 days with their muscle groups. The app turns these into "days since trained" using the phone's local date.
+- `recovery_days` (2, 3 or 4) on the profile sets how long muscles stay coloured.
+- `DELETE /api/workout-history/:id`: deletes one of your workouts, rolls back the totals it added and removes any feed post made from it.
+- `GET /api/challenge-progress/:userId`: all your challenge sessions.
 
-#### Social
-- `GET /api/social/feed/:userId` - Get social feed
+**Streaks:** a day counts if you finish a workout or a stand-alone cardio challenge (swim, sprint, cycle). Cardio keeps the streak alive, e.g. on a rest day, but doesn't add to the workout totals. The plank is part of an abs day, so on its own it doesn't count. The app sends its local date (`local_date`) so the right day is credited.
 
-### Database Models
+## Deployment
 
-The application uses the following MongoDB collections:
-- `users` - User accounts
-- `userprofiles` - User profile information
-- `workouthistories` - Workout history records
-- `challengeprogresses` - Challenge progress records
-- `dailynutritions` - Daily nutrition tracking
-- `usergoals` - User fitness goals
-- `personalbests` - Personal best records
-- `userstatistics` - User statistics and streaks
+**Render:** `render.yaml` is included. Use a paid plan, because free instances sleep and App Review may hit a slow cold start. Set the environment variables in the dashboard.
 
-### Features
-
-- JWT-based authentication
-- Password hashing with bcrypt
-- MongoDB with Mongoose ODM
-- RESTful API design
-- Error handling and validation
-- CORS enabled for frontend integration 
+**Fly.io:** `flyctl launch`, then `flyctl secrets set JWT_SECRET=... MONGODB_URI=...`, then `flyctl deploy`.

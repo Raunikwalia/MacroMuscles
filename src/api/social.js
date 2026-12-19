@@ -1,286 +1,110 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from './config';
 
-// Helper to get auth headers
-const getAuthHeaders = async () => {
-  const token = await AsyncStorage.getItem('token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
-};
+// The signed-in user is identified by their login token on the server; the userId
+// arguments below are kept so existing screens don't need to change.
 
-// Search for users
-export const searchUsers = async (query) => {
+const toError = (error) => (error.response ? error.response.data : { message: 'Network error' });
+
+const get = async (path, config) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/users/search?q=${encodeURIComponent(query)}`, { headers });
-    return response.data || [];
+    return (await axios.get(`${API_URL}${path}`, config)).data;
   } catch (error) {
-    console.error('Error searching users:', error);
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
+  }
+};
+const post = async (path, body) => {
+  try {
+    return (await axios.post(`${API_URL}${path}`, body)).data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+const put = async (path, body) => {
+  try {
+    return (await axios.put(`${API_URL}${path}`, body)).data;
+  } catch (error) {
+    throw toError(error);
+  }
+};
+const del = async (path, body) => {
+  try {
+    return (await axios.delete(`${API_URL}${path}`, body ? { data: body } : undefined)).data;
+  } catch (error) {
+    throw toError(error);
   }
 };
 
-// Send friend request
-export const sendFriendRequest = async (userId, friendId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/friends/request`, { user_id: userId, friend_id: friendId }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+// ----- Users & friends -----
 
-// Get pending friend requests
-export const getFriendRequests = async (userId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/friends/requests/${userId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const searchUsers = async (query) => (await get(`/users/search?q=${encodeURIComponent(query)}`)) || [];
 
-// Accept or reject friend request
-export const respondToFriendRequest = async (requestId, status) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.put(`${API_URL}/friends/request/${requestId}`, { status }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const sendFriendRequest = (userId, friendId) => post('/friends/request', { friend_id: friendId });
 
-// Get friends list
-export const getFriends = async (userId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/friends/${userId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const getFriendRequests = (userId) => get(`/friends/requests/${userId}`);
 
-// Share a workout
-export const shareWorkout = async (userId, workoutId, caption, visibility = 'friends', image = null) => {
-  try {
-    const headers = await getAuthHeaders();
-    
-    console.log('Sharing workout with image:', !!image);
-    console.log('Image details:', image ? { uri: image.uri, type: image.type, fileName: image.fileName } : 'No image');
-    
-    // If there's an image, convert to base64 and send as JSON
-    if (image) {
-      try {
-        // Convert image to base64
-        const response = await fetch(image.uri);
-        const blob = await response.blob();
-        
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = async () => {
-            const base64 = reader.result;
-            console.log('Image converted to base64, length:', base64.length);
-            
-            try {
-              const response = await axios.post(`${API_URL}/social/share`, {
-                user_id: userId,
-                workout_id: workoutId,
-                caption,
-                visibility,
-                image_base64: base64,
-                image_type: image.type || 'image/jpeg'
-              }, { headers });
-              resolve(response.data);
-            } catch (error) {
-              console.error('Error sending base64 image:', error);
-              reject(error.response ? error.response.data : { message: 'Network error' });
-            }
-          };
-          reader.onerror = () => reject(new Error('Failed to convert image to base64'));
-          reader.readAsDataURL(blob);
-        });
-      } catch (conversionError) {
-        console.error('Error converting image to base64:', conversionError);
-        throw new Error('Failed to process image');
-      }
-    } else {
-      // Regular JSON request without image
-      console.log('Sending JSON request without image');
-      const response = await axios.post(`${API_URL}/social/share`, {
-        user_id: userId,
-        workout_id: workoutId,
-        caption,
-        visibility
-      }, { headers });
-      return response.data;
-    }
-  } catch (error) {
-    console.error('Error in shareWorkout:', error);
-    console.error('Error response:', error.response?.data);
-    console.error('Error status:', error.response?.status);
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+// status: 'accepted' | 'rejected'
+export const respondToFriendRequest = (requestId, status) => put(`/friends/request/${requestId}`, { status });
 
-// Get social feed
+export const getFriends = (userId) => get(`/friends/${userId}`);
+
+export const removeFriend = (friendId) => del(`/friends/${friendId}`);
+
+export const getUserProfile = (userId) => get(`/users/profile/${userId}`);
+
+export const getUserWorkouts = (userId) => get(`/users/workouts/${userId}`);
+
+// "Follow" sends a friend request (or accepts theirs). Returns { relationship }.
+export const followUser = (userId, targetUserId) => post('/social/follow', { target_user_id: targetUserId });
+
+export const unfollowUser = (userId, targetUserId) => del('/social/follow', { target_user_id: targetUserId });
+
+// ----- Feed -----
+
+// image: optional data URI string ("data:image/jpeg;base64,...") from utils/image pickPhoto()
+export const shareWorkout = (userId, workoutId, caption, visibility = 'friends', image = null) =>
+  post('/social/share', {
+    workout_id: workoutId,
+    caption,
+    visibility,
+    ...(image ? { image_base64: typeof image === 'string' ? image : image.base64DataUri } : {})
+  });
+
 export const getSocialFeed = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/social/feed/${userId}`, { 
-      headers,
-      timeout: 10000 // 10 second timeout
-    });
-    return response.data;
+    return (await axios.get(`${API_URL}/social/feed/${userId}`, { timeout: 15000 })).data;
   } catch (error) {
-    console.error('Social feed API error:', error);
-    if (error.code === 'ECONNABORTED') {
-      throw new Error('Request timeout - please check your connection');
-    }
-    throw error.response ? error.response.data : { message: 'Network error' };
+    if (error.code === 'ECONNABORTED') throw { message: 'Request timed out. Check your connection.' };
+    throw toError(error);
   }
 };
 
-// Like a shared workout
-export const likeWorkout = async (userId, sharedWorkoutId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/social/like`, {
-      user_id: userId,
-      shared_workout_id: sharedWorkoutId
-    }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const deletePost = (postId) => del(`/social/post/${postId}`);
 
-// Unlike a shared workout
-export const unlikeWorkout = async (userId, sharedWorkoutId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.delete(`${API_URL}/social/like`, {
-      headers,
-      data: {
-        user_id: userId,
-        shared_workout_id: sharedWorkoutId
-      }
-    });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const likeWorkout = (userId, sharedWorkoutId) => post('/social/like', { shared_workout_id: sharedWorkoutId });
 
-// Comment on a shared workout
-export const commentOnWorkout = async (userId, sharedWorkoutId, comment) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/social/comment`, {
-      user_id: userId,
-      shared_workout_id: sharedWorkoutId,
-      comment
-    }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const unlikeWorkout = (userId, sharedWorkoutId) => del('/social/like', { shared_workout_id: sharedWorkoutId });
 
-// Get comments for a shared workout
-export const getWorkoutComments = async (sharedWorkoutId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/social/comments/${sharedWorkoutId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const commentOnWorkout = (userId, sharedWorkoutId, comment, replyTo = null) =>
+  post('/social/comment', { shared_workout_id: sharedWorkoutId, comment, reply_to: replyTo });
 
-// Like a comment
-export const likeComment = async (userId, commentId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/social/comment/like`, {
-      user_id: userId,
-      comment_id: commentId
-    }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const getWorkoutComments = (sharedWorkoutId) => get(`/social/comments/${sharedWorkoutId}`);
 
-// Unlike a comment
-export const unlikeComment = async (userId, commentId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.delete(`${API_URL}/social/comment/like`, {
-      headers,
-      data: {
-        user_id: userId,
-        comment_id: commentId
-      }
-    });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const deleteComment = (commentId) => del(`/social/comment/${commentId}`);
 
-// Get user profile
-export const getUserProfile = async (userId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/users/profile/${userId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const likeComment = (userId, commentId) => post('/social/comment/like', { comment_id: commentId });
 
-// Get user workouts
-export const getUserWorkouts = async (userId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/users/workouts/${userId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const unlikeComment = (userId, commentId) => del('/social/comment/like', { comment_id: commentId });
 
-// Follow a user
-export const followUser = async (userId, targetUserId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/social/follow`, {
-      user_id: userId,
-      target_user_id: targetUserId
-    }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+// ----- Safety: blocking & reporting -----
 
-// Unfollow a user
-export const unfollowUser = async (userId, targetUserId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.delete(`${API_URL}/social/follow`, {
-      headers,
-      data: {
-        user_id: userId,
-        target_user_id: targetUserId
-      }
-    });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
+export const blockUser = (userId) => post('/blocks', { user_id: userId });
+
+export const unblockUser = (userId) => del(`/blocks/${userId}`);
+
+export const getBlockedUsers = () => get('/blocks');
+
+// targetType: 'post' | 'comment' | 'user'
+// reason: spam | harassment | hate | nudity | violence | self_harm | misinformation | other
+export const reportContent = (targetType, targetId, reason, details = '') =>
+  post('/reports', { target_type: targetType, target_id: targetId, reason, details });

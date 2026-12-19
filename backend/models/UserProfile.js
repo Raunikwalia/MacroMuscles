@@ -26,15 +26,37 @@ const userProfileSchema = new mongoose.Schema({
   },
   workout_split: {
     type: String,
-    enum: ['push_pull_legs', 'upper_lower', 'full_body', 'bro_split', 'custom']
+    enum: ['push_pull_legs', 'upper_lower', 'full_body', 'bro_split', 'custom', '', null]
   },
   include_cardio: {
     type: Boolean,
     default: false
   },
+  // The app stores cardio intensity here (light/moderate/intense); older values are kept valid
   cardio_type: {
     type: String,
-    enum: ['running', 'cycling', 'swimming', 'walking', 'elliptical', 'other']
+    enum: ['light', 'moderate', 'intense', 'running', 'cycling', 'swimming', 'walking', 'elliptical', 'other', null]
+  },
+  // How many days a muscle takes to show as fully recovered on the muscle map
+  recovery_days: {
+    type: Number,
+    enum: [2, 3, 4],
+    default: 3
+  },
+  diet_preference: {
+    type: String,
+    enum: ['weight_loss', 'muscle_gain', 'maintenance', 'vegan', 'vegetarian', 'keto', '', null]
+  },
+  bio: {
+    type: String,
+    trim: true,
+    maxlength: 300,
+    default: ''
+  },
+  // Stored as a base64 data URI (kept small by the client: ~512px JPEG)
+  profile_picture: {
+    type: String,
+    default: null
   }
 }, {
   timestamps: true

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   TouchableOpacity,
   Image,
   StyleSheet,
@@ -15,6 +14,15 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { getCurrentUserId } from '../../api/auth';
 import { getUserProfile, getUserWorkouts, followUser, unfollowUser } from '../../api/social';
+import ContentActionsSheet from '../../components/ContentActionsSheet';
+
+// Button label and style for each friendship state
+const RELATIONSHIP_BUTTON = {
+  none: { label: 'Add Friend', active: false },
+  outgoing: { label: 'Requested', active: true },
+  incoming: { label: 'Accept Request', active: false },
+  friends: { label: 'Friends', active: true }
+};
 
 export default function UserProfile({ route, navigation }) {
   const { userId: profileUserId } = route.params;
@@ -22,9 +30,11 @@ export default function UserProfile({ route, navigation }) {
   const [userProfile, setUserProfile] = useState(null);
   const [workouts, setWorkouts] = useState([]);
   const [achievements, setAchievements] = useState([]);
-  const [isFollowing, setIsFollowing] = useState(false);
+  const [relationship, setRelationship] = useState('none');
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('workouts');
+  const [actionTarget, setActionTarget] = useState(null);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     loadUserData();
@@ -34,93 +44,70 @@ export default function UserProfile({ route, navigation }) {
     try {
       const currentId = await getCurrentUserId();
       setCurrentUserId(currentId);
-      
-      // Load profile data
-      await loadProfileData(profileUserId);
-      await loadUserWorkouts(profileUserId);
-      await loadUserAchievements(profileUserId);
-      
+      const profileData = await getUserProfile(profileUserId);
+      setUserProfile(profileData);
+      setRelationship(profileData.relationship || 'none');
+      setAchievements(profileData.achievements || []);
+      setWorkouts(await getUserWorkouts(profileUserId).catch(() => []));
     } catch (error) {
-      console.error('Error loading user data:', error);
-      Alert.alert('Error', 'Failed to load profile');
+      Alert.alert('Profile unavailable', error?.message === 'User not found'
+        ? 'This profile is not available.'
+        : 'Failed to load this profile. Please try again.');
+      navigation.goBack();
     } finally {
       setLoading(false);
     }
   };
 
-  const loadProfileData = async (userId) => {
-    try {
-      const profileData = await getUserProfile(userId);
-      setUserProfile(profileData);
-    } catch (error) {
-      console.error('Error loading profile data:', error);
-      // Fallback to mock data if API fails
-      setUserProfile({
-        id: userId,
-        name: 'User',
-        email: 'user@example.com',
-        bio: 'Fitness enthusiast 💪',
-        joinDate: new Date().toISOString(),
-        followersCount: 0,
-        followingCount: 0,
-        workoutsCount: 0,
-        profileImage: null
-      });
-    }
-  };
+  const updateFriendsCount = (delta) =>
+    setUserProfile((prev) => (prev ? { ...prev, friendsCount: Math.max((prev.friendsCount || 0) + delta, 0) } : prev));
 
-  const loadUserWorkouts = async (userId) => {
+  const removeConnection = async (message) => {
     try {
-      const workoutsData = await getUserWorkouts(userId);
-      setWorkouts(workoutsData);
-    } catch (error) {
-      console.error('Error loading user workouts:', error);
-      setWorkouts([]);
-    }
-  };
-
-  const loadUserAchievements = async (userId) => {
-    // Mock data - replace with actual API call
-    setAchievements([
-      {
-        id: 1,
-        title: 'First Workout',
-        description: 'Completed your first workout',
-        icon: 'trophy',
-        date: '2024-01-15'
-      },
-      {
-        id: 2,
-        title: 'Week Warrior',
-        description: 'Worked out 7 days in a row',
-        icon: 'flame',
-        date: '2024-01-22'
+      setBusy(true);
+      await unfollowUser(currentUserId, profileUserId);
+      if (relationship === 'friends') {
+        updateFriendsCount(-1);
+        setWorkouts([]);
       }
-    ]);
+      setRelationship('none');
+      if (message) Alert.alert('Done', message);
+    } catch (error) {
+      Alert.alert('Error', error?.message || 'Something went wrong');
+    } finally {
+      setBusy(false);
+    }
   };
 
   const handleFollow = async () => {
+    const name = userProfile?.name || 'this user';
+    if (relationship === 'friends') {
+      Alert.alert(`Remove ${name}?`, "You'll no longer see each other's friends-only posts.", [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove Friend', style: 'destructive', onPress: () => removeConnection() }
+      ]);
+      return;
+    }
+    if (relationship === 'outgoing') {
+      Alert.alert('Cancel friend request?', '', [
+        { text: 'Keep', style: 'cancel' },
+        { text: 'Cancel Request', style: 'destructive', onPress: () => removeConnection() }
+      ]);
+      return;
+    }
     try {
-      if (isFollowing) {
-        await unfollowUser(currentUserId, profileUserId);
-        setIsFollowing(false);
-        setUserProfile(prev => ({
-          ...prev,
-          followersCount: prev.followersCount - 1
-        }));
-        Alert.alert('Success', 'Unfollowed user');
-      } else {
-        await followUser(currentUserId, profileUserId);
-        setIsFollowing(true);
-        setUserProfile(prev => ({
-          ...prev,
-          followersCount: prev.followersCount + 1
-        }));
-        Alert.alert('Success', 'Following user');
+      setBusy(true);
+      const res = await followUser(currentUserId, profileUserId);
+      const next = res?.relationship || 'outgoing';
+      setRelationship(next);
+      if (next === 'friends') {
+        updateFriendsCount(1);
+        setWorkouts(await getUserWorkouts(profileUserId).catch(() => []));
       }
     } catch (error) {
-      console.error('Error following user:', error);
-      Alert.alert('Error', 'Failed to follow user');
+      Alert.alert('Error', error?.message || 'Failed to send friend request');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -133,11 +120,11 @@ export default function UserProfile({ route, navigation }) {
         </Text>
       </View>
       <View style={styles.workoutStats}>
-        <View style={styles.statItem}>
+        <View style={styles.workoutStatItem}>
           <Ionicons name="time-outline" size={16} color="#666" />
           <Text style={styles.statText}>{item.duration || 0} min</Text>
         </View>
-        <View style={styles.statItem}>
+        <View style={styles.workoutStatItem}>
           <Ionicons name="flame-outline" size={16} color="#666" />
           <Text style={styles.statText}>{item.calories_burned || item.calories || 0} cal</Text>
         </View>
@@ -147,16 +134,18 @@ export default function UserProfile({ route, navigation }) {
 
   const renderAchievementItem = ({ item }) => (
     <View style={styles.achievementItem}>
-      <View style={styles.achievementIcon}>
-        <Ionicons name={item.icon} size={24} color="#E53935" />
+      <View style={[styles.achievementIcon, item.color && { backgroundColor: item.color + '22' }]}>
+        <Ionicons name={item.icon || 'trophy'} size={24} color={item.color || '#E53935'} />
       </View>
       <View style={styles.achievementContent}>
-        <Text style={styles.achievementTitle}>{item.title}</Text>
+        <Text style={styles.achievementTitle}>{item.name || item.title}</Text>
         <Text style={styles.achievementDescription}>{item.description}</Text>
-        <Text style={styles.achievementDate}>{new Date(item.date).toLocaleDateString()}</Text>
       </View>
     </View>
   );
+
+  const button = RELATIONSHIP_BUTTON[relationship] || RELATIONSHIP_BUTTON.none;
+  const isSelf = String(profileUserId) === String(currentUserId);
 
   if (loading) {
     return (
@@ -176,25 +165,38 @@ export default function UserProfile({ route, navigation }) {
           <Ionicons name="arrow-back" size={24} color="#333" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Profile</Text>
-        <TouchableOpacity>
-          <Ionicons name="ellipsis-horizontal" size={24} color="#333" />
-        </TouchableOpacity>
+        {!isSelf ? (
+          <TouchableOpacity
+            accessibilityLabel="Profile options"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            onPress={() => setActionTarget({ type: 'user', id: profileUserId, userId: profileUserId, userName: userProfile?.name })}
+          >
+            <Ionicons name="ellipsis-horizontal" size={24} color="#333" />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 24 }} />
+        )}
       </View>
 
       <View style={styles.content}>
         {/* Profile Header */}
         <View style={styles.profileHeader}>
           <View style={styles.avatarContainer}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{userProfile?.name?.charAt(0) || 'U'}</Text>
-            </View>
-            {profileUserId !== currentUserId && (
+            {userProfile?.profileImage ? (
+              <Image source={{ uri: userProfile.profileImage }} style={[styles.avatar, { overflow: 'hidden' }]} />
+            ) : (
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{userProfile?.name?.charAt(0)?.toUpperCase() || 'U'}</Text>
+              </View>
+            )}
+            {!isSelf && (
               <TouchableOpacity 
-                style={[styles.followButton, isFollowing && styles.followingButton]}
+                style={[styles.followButton, button.active && styles.followingButton]}
                 onPress={handleFollow}
+                disabled={busy}
               >
-                <Text style={[styles.followButtonText, isFollowing && styles.followingButtonText]}>
-                  {isFollowing ? 'Following' : 'Follow'}
+                <Text style={[styles.followButtonText, button.active && styles.followingButtonText]}>
+                  {button.label}
                 </Text>
               </TouchableOpacity>
             )}
@@ -209,12 +211,12 @@ export default function UserProfile({ route, navigation }) {
               <Text style={styles.statLabel}>Workouts</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{userProfile?.followersCount || 0}</Text>
-              <Text style={styles.statLabel}>Followers</Text>
+              <Text style={styles.statNumber}>{userProfile?.friendsCount || 0}</Text>
+              <Text style={styles.statLabel}>Friends</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>{userProfile?.followingCount || 0}</Text>
-              <Text style={styles.statLabel}>Following</Text>
+              <Text style={styles.statNumber}>{userProfile?.stats?.longest_streak || 0}</Text>
+              <Text style={styles.statLabel}>Best Streak</Text>
             </View>
           </View>
         </View>
@@ -248,7 +250,11 @@ export default function UserProfile({ route, navigation }) {
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
                 <Ionicons name="fitness-outline" size={64} color="#ccc" />
-                <Text style={styles.emptyText}>No workouts yet</Text>
+                <Text style={styles.emptyText}>
+                  {isSelf || relationship === 'friends'
+                    ? 'No workouts yet'
+                    : `Add ${userProfile?.name || 'them'} as a friend to see their workouts`}
+                </Text>
               </View>
             }
           />
@@ -268,6 +274,12 @@ export default function UserProfile({ route, navigation }) {
           />
         )}
       </View>
+      <ContentActionsSheet
+        visible={!!actionTarget}
+        target={actionTarget}
+        onClose={() => setActionTarget(null)}
+        onBlocked={() => navigation.goBack()}
+      />
     </SafeAreaView>
   );
 }
@@ -431,7 +443,7 @@ const styles = StyleSheet.create({
   workoutStats: {
     flexDirection: 'row',
   },
-  statItem: {
+  workoutStatItem: {
     flexDirection: 'row',
     alignItems: 'center',
     marginRight: 15,

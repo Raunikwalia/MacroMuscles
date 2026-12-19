@@ -14,10 +14,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { getCurrentUserId } from '../api/auth';
-import { saveUserProfile, getUserProfile } from '../api/profile';
+import { saveUserProfile, getUserProfile, localDay } from '../api/profile';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getDailyNutrition, saveDailyNutrition, getUserGoal } from '../api/diet';
 import { getRecommendedExercises } from './diets/data/exerciseData';
 import { useTheme } from '../theme/ThemeContext';
+import HealthDisclaimer from '../components/HealthDisclaimer';
 
 const Tab = createBottomTabNavigator();
 
@@ -216,7 +218,19 @@ function RecommendedDietPlanScreen({ route }) {
   const [targetCalories, setTargetCalories] = useState(1900);
   const [consumedCalories, setConsumedCalories] = useState(0);
   const [loadingDaily, setLoadingDaily] = useState(true);
-  const todayIso = new Date().toISOString().slice(0,10);
+  const todayIso = localDay(); // the user's local date, not UTC
+
+  // Meal feedback, saved on the device: liked meals go to the top, hidden meals are removed
+  const [mealPrefs, setMealPrefs] = useState({ liked: [], hidden: [] });
+  useEffect(() => {
+    AsyncStorage.getItem('mealPreferences')
+      .then((v) => v && setMealPrefs({ liked: [], hidden: [], ...JSON.parse(v) }))
+      .catch(() => {});
+  }, []);
+  const updateMealPrefs = (next) => {
+    setMealPrefs(next);
+    AsyncStorage.setItem('mealPreferences', JSON.stringify(next)).catch(() => {});
+  };
 
   useEffect(() => {
     const loadDaily = async () => {
@@ -387,17 +401,33 @@ function RecommendedDietPlanScreen({ route }) {
   const dietData = getDietRecommendations();
   const workoutData = getRecommendedExercises(defaultWorkoutSplit, defaultDietPreference);
 
-  // Handle thumbs up - increase frequency of this meal
-  const handleThumbsUp = (meal, index) => {
-    // In a real app, this would save to backend
-    Alert.alert('Liked!', `${meal.name} will appear more often in your recommendations.`);
+  // Thumbs up: mark as a favourite (shown first). Tap again to undo.
+  const handleThumbsUp = (meal) => {
+    const liked = mealPrefs.liked.includes(meal.name)
+      ? mealPrefs.liked.filter((n) => n !== meal.name)
+      : [...mealPrefs.liked, meal.name];
+    updateMealPrefs({ ...mealPrefs, liked });
   };
 
-  // Handle thumbs down - replace with alternative meal
-  const handleThumbsDown = (meal, index) => {
-    // In a real app, this would fetch alternative meal from backend
-    Alert.alert('Replaced!', `${meal.name} has been replaced with an alternative option.`);
+  // Thumbs down: hide this meal from your plan
+  const handleThumbsDown = (meal) => {
+    Alert.alert('Hide this meal?', `${meal.name} won't be shown in your plan. You can bring hidden meals back at any time.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Hide',
+        onPress: () => updateMealPrefs({
+          liked: mealPrefs.liked.filter((n) => n !== meal.name),
+          hidden: [...mealPrefs.hidden, meal.name],
+        }),
+      },
+    ]);
   };
+
+  const mealsFor = (tab) => {
+    const meals = (dietData[tab] || []).filter((m) => !mealPrefs.hidden.includes(m.name));
+    return meals.sort((a, b) => Number(mealPrefs.liked.includes(b.name)) - Number(mealPrefs.liked.includes(a.name)));
+  };
+  const hiddenCountFor = (tab) => (dietData[tab] || []).filter((m) => mealPrefs.hidden.includes(m.name)).length;
 
   const renderMealCard = (meal, index) => (
     <View style={[styles.mealCard, { backgroundColor: colors.surface }]}>
@@ -419,7 +449,7 @@ function RecommendedDietPlanScreen({ route }) {
             style={[styles.actionButton, { backgroundColor: colors.surfaceSecondary }]}
             onPress={() => handleThumbsUp(meal, index)}
           >
-            <Ionicons name="thumbs-up-outline" size={20} color={colors.success} />
+            <Ionicons name={mealPrefs.liked.includes(meal.name) ? 'thumbs-up' : 'thumbs-up-outline'} size={20} color={colors.success} />
           </TouchableOpacity>
           <TouchableOpacity 
             style={[styles.actionButton, { backgroundColor: colors.surfaceSecondary }]}
@@ -578,8 +608,9 @@ function RecommendedDietPlanScreen({ route }) {
                  ) : (
            <View style={styles.mealsContainer}>
              <FlatList
-               data={dietData[activeTab] || []}
-               keyExtractor={(item, index) => index.toString()}
+               data={mealsFor(activeTab)}
+               keyExtractor={(item) => item.name}
+               scrollEnabled={false}
                renderItem={({ item, index }) => (
                  <View style={styles.mealCardContainer}>
                    {renderMealCard(item, index)}
@@ -587,8 +618,23 @@ function RecommendedDietPlanScreen({ route }) {
                )}
                showsVerticalScrollIndicator={false}
              />
+             {hiddenCountFor(activeTab) > 0 && (
+               <TouchableOpacity
+                 style={{ alignItems: 'center', paddingVertical: 12 }}
+                 onPress={() => updateMealPrefs({
+                   ...mealPrefs,
+                   hidden: mealPrefs.hidden.filter((n) => !(dietData[activeTab] || []).some((m) => m.name === n)),
+                 })}
+               >
+                 <Text style={{ color: colors.primary, fontWeight: '600' }}>
+                   Show {hiddenCountFor(activeTab)} hidden meal{hiddenCountFor(activeTab) > 1 ? 's' : ''}
+                 </Text>
+               </TouchableOpacity>
+             )}
            </View>
          )}
+
+        <HealthDisclaimer color={colors.textTertiary} style={{ paddingHorizontal: 20 }} />
 
         {/* Bottom spacing */}
         <View style={{ height: 80 }} />
@@ -707,7 +753,7 @@ function PopularDietPlansScreen({ navigation }) {
                           navigation.navigate('VegetarianDiet');
                           break;
                         default:
-                          console.log('Diet not implemented yet:', diet.name);
+                          break;
                       }
                     }}
                     activeOpacity={0.85}
@@ -742,7 +788,6 @@ export default function DietPage({ navigation }) {
   return (
     <Tab.Navigator
       screenOptions={({ route, navigation: nav }) => ({
-        headerShown: true,
         headerTitle: route.name === 'PopularDietPlans' ? 'Diet Plans' : route.name === 'RecommendedDietPlan' ? 'Your Plan' : route.name,
         headerRight: () => (
           <TouchableOpacity style={{ paddingHorizontal: 12 }} onPress={() => navigation.navigate('SettingsPage')}>
@@ -774,8 +819,8 @@ export default function DietPage({ navigation }) {
         headerShown: false,
       })}
     >
-      <Tab.Screen name="PopularDietPlans" component={PopularDietPlansScreen} />
-      <Tab.Screen name="RecommendedDietPlan" component={RecommendedDietPlanScreen} />
+      <Tab.Screen name="PopularDietPlans" component={PopularDietPlansScreen} options={{ tabBarLabel: 'Diet Plans' }} />
+      <Tab.Screen name="RecommendedDietPlan" component={RecommendedDietPlanScreen} options={{ tabBarLabel: 'My Plan' }} />
     </Tab.Navigator>
   );
 }

@@ -49,16 +49,20 @@ friendSchema.statics.getFriends = async function(userId) {
       { user_id: userId, status: 'accepted' },
       { friend_id: userId, status: 'accepted' }
     ]
-  }).populate('user_id', 'name email').populate('friend_id', 'name email');
+  }).populate('user_id', 'name').populate('friend_id', 'name');
   
-  return friendships.map(friendship => {
+  const seen = new Set();
+  const result = [];
+  for (const friendship of friendships) {
+    // Skip relationships where the other account was deleted
+    if (!friendship.user_id || !friendship.friend_id) continue;
     const friend = friendship.user_id._id.equals(userId) ? friendship.friend_id : friendship.user_id;
-    return {
-      id: friend._id,
-      name: friend.name,
-      email: friend.email
-    };
-  });
+    const key = String(friend._id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push({ id: friend._id, name: friend.name });
+  }
+  return result;
 };
 
 // Method to get pending friend requests for a user
@@ -66,13 +70,12 @@ friendSchema.statics.getPendingRequests = async function(userId) {
   const requests = await this.find({
     friend_id: userId,
     status: 'pending'
-  }).populate('user_id', 'name email');
+  }).populate('user_id', 'name');
   
-  return requests.map(request => ({
+  return requests.filter(request => request.user_id).map(request => ({
     id: request._id,
     user_id: request.user_id._id,
     name: request.user_id.name,
-    email: request.user_id.email,
     created_at: request.created_at
   }));
 };

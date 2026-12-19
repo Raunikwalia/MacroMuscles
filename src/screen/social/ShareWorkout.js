@@ -14,7 +14,7 @@ import {
   ScrollView
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as ImagePicker from 'expo-image-picker';
+import { pickPhoto, choosePhotoSource } from '../../utils/image';
 import { shareWorkout } from '../../api/social';
 import { getWorkoutHistory } from '../../api/profile';
 import { getCurrentUserId } from '../../api/auth';
@@ -41,7 +41,6 @@ export default function ShareWorkout({ navigation }) {
         await loadWorkouts(id);
       }
     } catch (error) {
-      console.error('Error loading user data:', error);
     } finally {
       setLoading(false);
     }
@@ -52,73 +51,21 @@ export default function ShareWorkout({ navigation }) {
       const workoutData = await getWorkoutHistory(id);
       setWorkouts(Array.isArray(workoutData) ? workoutData : []);
     } catch (error) {
-      console.error('Error loading workouts:', error);
       Alert.alert('Error', 'Failed to load workout history');
     }
   };
 
-  const pickImage = async () => {
+  // selectedImage is { uri, base64DataUri } from pickPhoto (resized for upload)
+  const addPhoto = async (source) => {
     try {
-      // Request permissions
-      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Please grant photo library access to share images');
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaType.Images,
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-      });
-
-      if (!result.canceled) {
-        console.log('Image picked:', result.assets[0]);
-        setSelectedImage(result.assets[0]);
-      }
+      const photo = await pickPhoto({ source, maxSize: 1280 });
+      if (photo) setSelectedImage(photo);
     } catch (error) {
-      console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to pick image');
+      Alert.alert('Error', 'Could not load that photo. Please try another one.');
     }
   };
 
-  const takePhoto = async () => {
-    try {
-      // Request permissions
-      const { status } = await ImagePicker.requestCameraPermissionsAsync();
-      if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Please grant camera access to take photos');
-        return;
-      }
-
-      const result = await ImagePicker.launchCameraAsync({
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-      });
-
-      if (!result.canceled) {
-        console.log('Photo taken:', result.assets[0]);
-        setSelectedImage(result.assets[0]);
-      }
-    } catch (error) {
-      console.error('Error taking photo:', error);
-      Alert.alert('Error', 'Failed to take photo');
-    }
-  };
-
-  const showImageOptions = () => {
-    Alert.alert(
-      'Add Photo',
-      'Choose how you want to add a photo',
-      [
-        { text: 'Camera', onPress: takePhoto },
-        { text: 'Photo Library', onPress: pickImage },
-        { text: 'Cancel', style: 'cancel' }
-      ]
-    );
-  };
+  const showImageOptions = () => choosePhotoSource(addPhoto);
 
   const handleShare = async () => {
     if (!selectedWorkout) {
@@ -135,28 +82,10 @@ export default function ShareWorkout({ navigation }) {
       setSharing(true);
       const workoutId = selectedWorkout.id || selectedWorkout._id;
       
-      console.log('About to share workout:', {
-        userId,
-        workoutId,
-        caption: caption.trim(),
-        visibility,
-        hasImage: !!selectedImage,
-        imageDetails: selectedImage ? {
-          uri: selectedImage.uri,
-          type: selectedImage.type,
-          fileName: selectedImage.fileName,
-          width: selectedImage.width,
-          height: selectedImage.height
-        } : null
-      });
-      
       await shareWorkout(userId, workoutId, caption.trim(), visibility, selectedImage);
       
-      Alert.alert('Success', 'Workout shared successfully!', [
-        { text: 'OK', onPress: () => navigation.goBack() }
-      ]);
+      navigation.goBack();
     } catch (error) {
-      console.error('Error sharing workout:', error);
       Alert.alert('Error', error.message || 'Failed to share workout');
     } finally {
       setSharing(false);

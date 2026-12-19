@@ -10,6 +10,27 @@ export const loginStyles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1f1e1e',
   },
+  // Register screen (same look as Login)
+  Registercontainer: {
+    flex: 1,
+    backgroundColor: '#1a1a1a',
+  },
+  registertopSection: {
+    height: hp(30),
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#1f1e1e',
+  },
+  registerfooterText: {
+    color: '#fff',
+    fontSize: wp(4),
+  },
+  registerfooterLink: {
+    color: '#E53935',
+    fontSize: wp(4),
+    fontWeight: '600',
+    marginLeft: wp(1),
+  },
   topSection: {
     height: hp(36),    // Slightly taller section
     justifyContent: 'center',

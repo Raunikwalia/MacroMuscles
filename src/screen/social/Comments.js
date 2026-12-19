@@ -15,6 +15,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { getWorkoutComments, commentOnWorkout, likeComment, unlikeComment } from '../../api/social';
 import { getCurrentUserId } from '../../api/auth';
+import ContentActionsSheet from '../../components/ContentActionsSheet';
 
 export default function Comments({ route, navigation }) {
   const { sharedWorkoutId } = route.params;
@@ -24,7 +25,7 @@ export default function Comments({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [replyingTo, setReplyingTo] = useState(null);
-  const [showReactions, setShowReactions] = useState(null);
+  const [actionTarget, setActionTarget] = useState(null);
   const flatListRef = useRef(null);
   const heartAnimation = useRef(new Animated.Value(1)).current;
 
@@ -39,9 +40,7 @@ export default function Comments({ route, navigation }) {
       if (id) {
         loadComments();
       }
-    } catch (error) {
-      console.error('Error loading user data:', error);
-    }
+    } catch (error) {}
   };
 
   const loadComments = async () => {
@@ -49,8 +48,7 @@ export default function Comments({ route, navigation }) {
       const commentsData = await getWorkoutComments(sharedWorkoutId);
       setComments(commentsData);
     } catch (error) {
-      console.error('Error loading comments:', error);
-      Alert.alert('Error', 'Failed to load comments');
+      Alert.alert('Error', error?.message || 'Failed to load comments');
     } finally {
       setLoading(false);
     }
@@ -61,12 +59,7 @@ export default function Comments({ route, navigation }) {
     
     try {
       setSending(true);
-      const commentData = {
-        text: commentText.trim(),
-        replyTo: replyingTo?.id || null
-      };
-      
-      await commentOnWorkout(userId, sharedWorkoutId, commentData);
+      await commentOnWorkout(userId, sharedWorkoutId, commentText.trim(), replyingTo?.id || null);
       
       // Refresh comments
       const newComments = await getWorkoutComments(sharedWorkoutId);
@@ -81,7 +74,6 @@ export default function Comments({ route, navigation }) {
         flatListRef.current?.scrollToEnd({ animated: true });
       }, 100);
     } catch (error) {
-      console.error('Error adding comment:', error);
       Alert.alert('Error', error.message || 'Failed to add comment');
     } finally {
       setSending(false);
@@ -122,9 +114,7 @@ export default function Comments({ route, navigation }) {
             : comment
         )
       );
-    } catch (error) {
-      console.error('Error liking comment:', error);
-    }
+    } catch (error) {}
   };
 
   const handleReply = (comment) => {
@@ -156,7 +146,16 @@ export default function Comments({ route, navigation }) {
           </View>
           <TouchableOpacity 
             style={styles.moreButton}
-            onPress={() => setShowReactions(showReactions === item.id ? null : item.id)}
+            accessibilityLabel="Comment options"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            onPress={() => setActionTarget({
+              type: 'comment',
+              id: item.id,
+              userId: item.user_id,
+              userName: item.user_name,
+              isOwn: item.is_own || isCurrentUser,
+              canDelete: item.can_delete
+            })}
           >
             <Ionicons name="ellipsis-horizontal" size={16} color="#666" />
           </TouchableOpacity>
@@ -199,22 +198,6 @@ export default function Comments({ route, navigation }) {
           </TouchableOpacity>
         </View>
         
-        {showReactions === item.id && (
-          <View style={styles.reactionsContainer}>
-            <TouchableOpacity style={styles.reactionButton}>
-              <Text style={styles.reactionEmoji}>👍</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.reactionButton}>
-              <Text style={styles.reactionEmoji}>❤️</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.reactionButton}>
-              <Text style={styles.reactionEmoji}>😂</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.reactionButton}>
-              <Text style={styles.reactionEmoji}>🔥</Text>
-            </TouchableOpacity>
-          </View>
-        )}
       </View>
     );
   };
@@ -313,6 +296,14 @@ export default function Comments({ route, navigation }) {
           {commentText.length}/500
         </Text>
       </View>
+      <ContentActionsSheet
+        visible={!!actionTarget}
+        target={actionTarget}
+        onClose={() => setActionTarget(null)}
+        onDeleted={(t) => setComments((prev) => prev.filter((c) => c.id !== t.id))}
+        onBlocked={(blockedId) => setComments((prev) => prev.filter((c) => String(c.user_id) !== String(blockedId)))}
+        onReported={(t) => setComments((prev) => prev.filter((c) => c.id !== t.id))}
+      />
     </KeyboardAvoidingView>
   );
 }

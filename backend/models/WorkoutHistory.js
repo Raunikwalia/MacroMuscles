@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { MUSCLE_GROUPS } = require('../lib/muscles');
 
 const workoutHistorySchema = new mongoose.Schema({
   user_id: {
@@ -18,6 +19,10 @@ const workoutHistorySchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  muscle_groups: {
+    type: [{ type: String, enum: MUSCLE_GROUPS }],
+    default: []
+  },
   completed_at: {
     type: Date,
     default: Date.now
@@ -25,5 +30,7 @@ const workoutHistorySchema = new mongoose.Schema({
 }, {
   timestamps: true
 });
+
+workoutHistorySchema.index({ user_id: 1, completed_at: -1 });
 
 module.exports = mongoose.model('WorkoutHistory', workoutHistorySchema); 

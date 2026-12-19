@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { navigationRef } from './src/navigation/navigationRef';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Import theme
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
@@ -30,34 +31,24 @@ import VegetarianDiet from './src/screen/diets/VegetarianDiet';
 import BodyMeasurementScreen from './src/screen/BodyMeasurementScreen';
 import AchievementsPage from './src/screen/AchievementsPage';
 import SettingsPage from './src/screen/SettingsPage';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { initAuth, getToken } from './src/api/auth';
+import { initAuth } from './src/api/auth';
 
 const Stack = createNativeStackNavigator();
 
 function ThemedApp() {
-  const [initialRoute, setInitialRoute] = useState('Splash');
-  const { colors } = useTheme();
+  const { colors, isDarkMode } = useTheme();
 
+  // Restore the saved login and install the "session expired -> Login" handler.
+  // The Splash screen then decides whether to open the app or the Login screen.
   useEffect(() => {
-    const bootstrap = async () => {
-      await initAuth();
-      const token = await getToken();
-      const userData = await AsyncStorage.getItem('userData');
-      if (token && userData) {
-        setInitialRoute('MainApp');
-      } else {
-        setInitialRoute('Splash');
-      }
-    };
-    bootstrap();
+    initAuth();
   }, []);
 
   return (
     <NavigationContainer ref={navigationRef}>
-      <StatusBar style={colors.statusBar} />
+      <StatusBar style={isDarkMode ? 'light' : 'dark'} />
       <Stack.Navigator
-        initialRouteName={initialRoute}
+        initialRouteName="Splash"
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background }
@@ -102,8 +93,10 @@ function ThemedApp() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <ThemedApp />
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <ThemedApp />
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }

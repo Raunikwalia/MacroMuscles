@@ -15,8 +15,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { getSocialFeed, likeWorkout, unlikeWorkout, commentOnWorkout } from '../../api/social';
-import { getWorkoutHistory } from '../../api/profile';
 import { getCurrentUserId } from '../../api/auth';
+import ContentActionsSheet from '../../components/ContentActionsSheet';
 
 export default function SocialFeed({ navigation }) {
   const [userId, setUserId] = useState(null);
@@ -26,6 +26,15 @@ export default function SocialFeed({ navigation }) {
   const [commentText, setCommentText] = useState('');
   const [activeCommentPost, setActiveCommentPost] = useState(null);
   const [loadingTime, setLoadingTime] = useState(0);
+  const [actionTarget, setActionTarget] = useState(null);
+
+  // Reload when coming back to the feed (e.g. after sharing a workout)
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      getCurrentUserId().then((id) => id && loadFeed(id, { silent: true }));
+    });
+    return unsubscribe;
+  }, [navigation]);
 
   useEffect(() => {
     loadUserData();
@@ -46,33 +55,17 @@ export default function SocialFeed({ navigation }) {
         loadFeed(id);
       }
     } catch (error) {
-      console.error('Error loading user data:', error);
     }
   };
 
-  const loadFeed = async (id) => {
+  const loadFeed = async (id, { silent = false } = {}) => {
     try {
-      setLoading(true);
-      console.log('Loading feed for user:', id);
-      
-      // Add timeout to prevent infinite loading
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('Request timeout')), 10000)
-      );
-      
-      const feedData = await Promise.race([
-        getSocialFeed(id),
-        timeoutPromise
-      ]);
-      
-      console.log('Feed data received:', feedData);
+      if (!silent) setLoading(true);
+      const feedData = await getSocialFeed(id);
       setFeed(Array.isArray(feedData) ? feedData : []);
-      setLoadingTime(0); // Reset loading time on success
+      setLoadingTime(0);
     } catch (error) {
-      console.error('Error loading feed:', error);
-      console.error('Error details:', error.message, error.response?.data);
-      Alert.alert('Error', `Failed to load social feed: ${error.message}`);
-      setFeed([]);
+      if (!silent) Alert.alert('Error', `Failed to load social feed: ${error.message || 'Unknown error'}`);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -108,7 +101,6 @@ export default function SocialFeed({ navigation }) {
       
       setFeed(updatedFeed);
     } catch (error) {
-      console.error('Error liking/unliking post:', error);
       Alert.alert('Error', error.message || 'Failed to like/unlike post');
     }
   };
@@ -133,11 +125,7 @@ export default function SocialFeed({ navigation }) {
       setFeed(updatedFeed);
       setCommentText('');
       setActiveCommentPost(null);
-      
-      // Show success message
-      Alert.alert('Success', 'Comment added successfully');
     } catch (error) {
-      console.error('Error commenting on post:', error);
       Alert.alert('Error', error.message || 'Failed to add comment');
     }
   };
@@ -171,7 +159,18 @@ export default function SocialFeed({ navigation }) {
               <Text style={styles.postDate}>{timeAgo}</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.moreButton}>
+          <TouchableOpacity
+            style={styles.moreButton}
+            accessibilityLabel="Post options"
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            onPress={() => setActionTarget({
+              type: 'post',
+              id: item.id,
+              userId: item.user_id,
+              userName: item.user_name,
+              isOwn: item.is_own || String(item.user_id) === String(userId)
+            })}
+          >
             <Ionicons name="ellipsis-horizontal" size={20} color="#666" />
           </TouchableOpacity>
         </View>
@@ -255,8 +254,8 @@ export default function SocialFeed({ navigation }) {
             style={styles.actionButton}
             onPress={() => viewComments(item)}
           >
-            <Ionicons name="share-outline" size={22} color="#666" />
-            <Text style={styles.actionText}>Share</Text>
+            <Ionicons name="chatbubbles-outline" size={22} color="#666" />
+            <Text style={styles.actionText}>View</Text>
           </TouchableOpacity>
         </View>
         
@@ -367,6 +366,14 @@ export default function SocialFeed({ navigation }) {
         <Ionicons name="add" size={24} color="#fff" />
       </TouchableOpacity>
       </View>
+      <ContentActionsSheet
+        visible={!!actionTarget}
+        target={actionTarget}
+        onClose={() => setActionTarget(null)}
+        onDeleted={(t) => setFeed((prev) => prev.filter((p) => p.id !== t.id))}
+        onBlocked={(blockedId) => setFeed((prev) => prev.filter((p) => String(p.user_id) !== String(blockedId)))}
+        onReported={(t) => setFeed((prev) => prev.filter((p) => p.id !== t.id))}
+      />
     </SafeAreaView>
   );
 }

@@ -29,6 +29,11 @@ const userStatisticsSchema = new mongoose.Schema({
   },
   last_workout_date: {
     type: Date
+  },
+  // The user's local calendar day of the last workout, 'YYYY-MM-DD'
+  last_workout_day: {
+    type: String,
+    default: null
   }
 }, {
   timestamps: true

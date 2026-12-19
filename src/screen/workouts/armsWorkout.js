@@ -20,6 +20,7 @@ import { getCurrentUserId } from '../../api/auth';
 import { updateUserStatistics } from '../../api/profile';
 import UniversalWorkoutGIF from '../../components/UniversalWorkoutGIF';
 import { getWorkoutData, workoutAnimations } from '../../data/workoutAnimations';
+import { groupsFromExercises } from '../../utils/muscleRecovery';
 
 const { width } = Dimensions.get('window');
 
@@ -254,6 +255,7 @@ export default function ArmsWorkout({ navigation }) {
         await saveWorkoutHistory({
           user_id: userId,
           workout_type: 'Arms',
+          muscle_groups: groupsFromExercises(exercises),
           duration,
           calories_burned: caloriesBurned,
         });

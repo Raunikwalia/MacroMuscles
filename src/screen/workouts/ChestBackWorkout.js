@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { saveWorkoutHistory } from '../../api/workouts';
 import { getCurrentUserId } from '../../api/auth';
 import { updateUserStatistics } from '../../api/profile';
+import { groupsFromExercises } from '../../utils/muscleRecovery';
 const { width } = Dimensions.get('window');
 export default function ChestBackWorkout({ navigation }) {
   const [exercises, setExercises] = useState([
@@ -254,6 +255,7 @@ export default function ChestBackWorkout({ navigation }) {
         await saveWorkoutHistory({
           user_id: userId,
           workout_type: 'Chest and Back',
+          muscle_groups: groupsFromExercises(exercises),
           duration: duration,
           calories_burned: caloriesBurned
         });

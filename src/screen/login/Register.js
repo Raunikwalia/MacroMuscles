@@ -10,9 +10,12 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Linking,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { loginStyles } from '../../style/loginStyles';
-import { registerUser } from '../../api/auth';
+import { registerUser, loginUser } from '../../api/auth';
+import { PRIVACY_URL, TERMS_URL } from '../../api/config';
 
 export default function Register({ navigation }) {
   const [formData, setFormData] = useState({
@@ -23,6 +26,7 @@ export default function Register({ navigation }) {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const handleChange = (field, value) => {
     setFormData(prev => ({
@@ -42,8 +46,16 @@ export default function Register({ navigation }) {
       setError('Passwords do not match');
       return;
     }
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setError('Please enter a valid email address');
+      return;
+    }
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters');
+      return;
+    }
+    if (!acceptedTerms) {
+      setError('Please agree to the Terms of Use and Privacy Policy');
       return;
     }
 
@@ -51,23 +63,24 @@ export default function Register({ navigation }) {
       setLoading(true);
       
       // Call API to register user
-      const userData = {
-        name: formData.name,
-        email: formData.email,
-        password: formData.password
-      };
-      
-      const response = await registerUser(userData);
-      
-      // Show success message
-      Alert.alert(
-        "Registration Successful",
-        "Your account has been created successfully. Please login.",
-        [
-          { text: "Login Now", onPress: () => navigation.navigate('Login') }
-        ]
-      );
-      
+      const email = formData.email.trim();
+      await registerUser({
+        name: formData.name.trim(),
+        email,
+        password: formData.password,
+        accepted_terms: true
+      });
+
+      // Sign the new user straight in
+      try {
+        await loginUser({ email, password: formData.password });
+        navigation.reset({ index: 0, routes: [{ name: 'MainApp' }] });
+      } catch {
+        Alert.alert('Account created', 'Your account is ready. Please log in.', [
+          { text: 'Log In', onPress: () => navigation.navigate('Login') }
+        ]);
+      }
+
     } catch (error) {
       // More detailed error handling
       if (error.message === 'Email already in use') {
@@ -77,7 +90,6 @@ export default function Register({ navigation }) {
       } else {
         setError(error.message || 'Registration failed. Please try again.');
       }
-      console.log('Registration error:', error);
     } finally {
       setLoading(false);
     }
@@ -122,7 +134,7 @@ export default function Register({ navigation }) {
             />
             <TextInput
               style={loginStyles.input}
-              placeholder="Password"
+              placeholder="Password (8+ characters)"
               placeholderTextColor="rgba(255,255,255,0.5)"
               value={formData.password}
               onChangeText={(value) => handleChange('password', value)}
@@ -138,6 +150,25 @@ export default function Register({ navigation }) {
               secureTextEntry
               autoCapitalize="none"
             />
+            <TouchableOpacity
+              style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: 4, marginBottom: 8 }}
+              onPress={() => { setAcceptedTerms(!acceptedTerms); setError(''); }}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: acceptedTerms }}
+            >
+              <Ionicons
+                name={acceptedTerms ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={acceptedTerms ? '#E53935' : 'rgba(255,255,255,0.7)'}
+              />
+              <Text style={{ color: 'rgba(255,255,255,0.8)', marginLeft: 10, flex: 1, lineHeight: 20 }}>
+                I agree to the{' '}
+                <Text style={{ color: '#E53935', fontWeight: '600' }} onPress={() => Linking.openURL(TERMS_URL)}>Terms of Use</Text>
+                {' '}and{' '}
+                <Text style={{ color: '#E53935', fontWeight: '600' }} onPress={() => Linking.openURL(PRIVACY_URL)}>Privacy Policy</Text>
+                , including zero tolerance for abusive content. I am at least 13 years old.
+              </Text>
+            </TouchableOpacity>
             {error ? <Text style={loginStyles.errorText}>{error}</Text> : null}
           </View>
 

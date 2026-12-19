@@ -35,3 +35,14 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# secrets: never commit real environment files
+.env
+backend/.env
+**/.env
+
+# archives / large media
+*.rar
+*.zip
+*.mov
+*.MOV

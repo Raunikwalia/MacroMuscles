@@ -19,7 +19,7 @@ const sharedWorkoutSchema = new mongoose.Schema({
   image_url: {
     type: String,
     default: null,
-    maxlength: 10000000 // Allow large base64 strings
+    maxlength: 4000000 // base64 data URI, ~3MB image
   },
   visibility: {
     type: String,
@@ -33,6 +33,11 @@ const sharedWorkoutSchema = new mongoose.Schema({
   comments_count: {
     type: Number,
     default: 0
+  },
+  // Hidden by moderation (too many reports, or removed by an admin)
+  hidden: {
+    type: Boolean,
+    default: false
   },
   created_at: {
     type: Date,

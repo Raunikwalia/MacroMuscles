@@ -1,192 +1,105 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from './config';
-  
-// Helper to get auth headers
-const getAuthHeaders = async () => {
-  const token = await AsyncStorage.getItem('token');
-  return token ? { Authorization: `Bearer ${token}` } : {};
+
+const toError = (error) => (error.response ? error.response.data : { message: 'Network error' });
+
+// Local calendar day, 'YYYY-MM-DD' (used for streaks)
+export const localDay = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 };
 
-// Save user profile
 export const saveUserProfile = async (profileData) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/profile`, profileData, { headers });
+    const response = await axios.post(`${API_URL}/profile`, profileData);
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Get user profile
 export const getUserProfile = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/profile/${userId}`, { headers });
+    const response = await axios.get(`${API_URL}/profile/${userId}`);
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Get workout history
 export const getWorkoutHistory = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/workout-history/${userId}`, { headers });
+    const response = await axios.get(`${API_URL}/workout-history/${userId}`);
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Save personal best
 export const savePersonalBest = async (personalBestData) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/personal-bests`, personalBestData, { headers });
+    const response = await axios.post(`${API_URL}/personal-bests`, personalBestData);
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Get personal bests for a user
 export const getPersonalBests = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/personal-bests/${userId}`, { headers });
+    const response = await axios.get(`${API_URL}/personal-bests/${userId}`);
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Get user achievements/medals
 export const getAchievements = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/achievements/${userId}`, { headers });
+    const response = await axios.get(`${API_URL}/achievements/${userId}`);
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Get all achievements with progress
-export const getAllAchievements = async (userId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/achievements/all/${userId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
-
-// Track achievement progress
-export const trackAchievement = async (userId, achievementType, data) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/achievements/track`, {
-      user_id: userId,
-      achievement_type: achievementType,
-      ...data
-    }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
-
-// Track diet
-export const trackDiet = async (userId, dietType) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/diet/track`, {
-      user_id: userId,
-      diet_type: dietType
-    }, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
-
-// Get user statistics
 export const getUserStatistics = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/statistics/${userId}`, { headers });
+    const response = await axios.get(`${API_URL}/statistics/${userId}`, { params: { today: localDay() } });
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Update user statistics
+// Call after finishing a workout: { workout_duration (minutes), calories_burned }
 export const updateUserStatistics = async (statisticsData) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/statistics/update`, statisticsData, { headers });
+    const response = await axios.post(`${API_URL}/statistics/update`, { ...statisticsData, local_date: localDay() });
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Save body measurements
-export const saveBodyMeasurements = async (measurementData) => {
+// metric: weight | bodyFat | muscleMass | chest | waist | hips | arms | thighs
+export const saveBodyMeasurement = async (metric, value) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.post(`${API_URL}/body-measurements`, measurementData, { headers });
+    const response = await axios.post(`${API_URL}/body-measurements`, { metric, value });
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
 
-// Get body measurements
+// Returns { measurements: { weight: [{ value, measured_at }, ...newest first], ... }, height }
 export const getBodyMeasurements = async (userId) => {
   try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/body-measurements/${userId}`, { headers });
+    const response = await axios.get(`${API_URL}/body-measurements/${userId}`);
     return response.data;
   } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
+    throw toError(error);
   }
 };
-
-// Get weekly progress
-export const getWeeklyProgress = async (userId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/progress/weekly/${userId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
-
-// Get recent activity
-export const getRecentActivity = async (userId, limit = 10) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/activity/recent/${userId}?limit=${limit}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-};
-
-// Get weekly calendar data
-export const getWeeklyCalendar = async (userId) => {
-  try {
-    const headers = await getAuthHeaders();
-    const response = await axios.get(`${API_URL}/calendar/weekly/${userId}`, { headers });
-    return response.data;
-  } catch (error) {
-    throw error.response ? error.response.data : { message: 'Network error' };
-  }
-}; 

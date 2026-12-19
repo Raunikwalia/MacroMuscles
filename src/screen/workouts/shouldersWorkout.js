@@ -18,6 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { saveWorkoutHistory } from '../../api/workouts';
 import { getCurrentUserId } from '../../api/auth';
 import { updateUserStatistics } from '../../api/profile';
+import { groupsFromExercises } from '../../utils/muscleRecovery';
 
 const { width } = Dimensions.get('window');
 
@@ -224,6 +225,7 @@ export default function ShouldersWorkout({ navigation }) {
         await saveWorkoutHistory({
           user_id: userId,
           workout_type: 'Shoulders',
+          muscle_groups: groupsFromExercises(exercises),
           duration: duration,
           calories_burned: caloriesBurned
         });

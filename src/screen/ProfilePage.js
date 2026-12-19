@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
   Alert,
   Modal,
   TextInput,
+  Share,
+  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
@@ -21,13 +23,65 @@ import {
   getPersonalBests,
   savePersonalBest, 
   getUserStatistics, 
-  getAchievements
+  getAchievements,
+  getWorkoutHistory,
+  getBodyMeasurements
 } from '../api/profile';
 
 import { getCurrentUserId } from '../api/auth';
 import { getProfilePicture, getUserLevel, getUserBadges } from '../api/profileEnhancements';
 import ProfilePictureUpload from './ProfilePictureUpload';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
+
+const WEEKLY_WORKOUT_GOAL = 5;
+const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+// Monday 00:00 of the current week, local time
+const startOfWeek = (date = new Date()) => {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return d;
+};
+
+// Summaries computed from the user's real workout history
+function summarizeHistory(history, stats) {
+  const weekStart = startOfWeek();
+  const days = DAY_LABELS.map((label, i) => {
+    const date = new Date(weekStart);
+    date.setDate(weekStart.getDate() + i);
+    return { day: label, date, hasWorkout: false, workoutCount: 0, isToday: date.toDateString() === new Date().toDateString() };
+  });
+  let weekly = 0;
+  for (const w of history) {
+    const done = new Date(w.completed_at || w.createdAt);
+    if (done >= weekStart) {
+      const idx = (done.getDay() + 6) % 7;
+      if (days[idx] && done.toDateString() === days[idx].date.toDateString()) {
+        days[idx].hasWorkout = true;
+        days[idx].workoutCount += 1;
+        weekly += 1;
+      }
+    }
+  }
+  return {
+    weeklyCalendar: days,
+    weeklyProgress: {
+      weekly_workouts: weekly,
+      weekly_goal: WEEKLY_WORKOUT_GOAL,
+      workout_progress: Math.min(100, Math.round((weekly / WEEKLY_WORKOUT_GOAL) * 100)),
+      current_streak: stats?.current_streak || 0
+    },
+    recentActivity: history.slice(0, 3).map((w) => ({
+      type: 'workout',
+      icon: 'fitness',
+      title: w.workout_type,
+      time: w.completed_at || w.createdAt,
+      duration: w.duration,
+      calories: w.calories_burned
+    }))
+  };
+}
 
 export default function ProfilePage({ route }) {
   const { colors } = useTheme();
@@ -62,76 +116,64 @@ export default function ProfilePage({ route }) {
     age: ''
   });
 
-  // Load user data on component mount
-  useEffect(() => {
-    const loadUserData = async () => {
-      try {
-        const id = await getCurrentUserId();
-        setUserId(id);
-        
-        if (id) {
-          // Load user profile
-          const profile = await getUserProfile(id);
-          setUserProfile(profile);
-          setEditForm({
-            display_name: profile.display_name || '',
-            height: profile.height ? profile.height.toString() : '',
-            weight: profile.weight ? profile.weight.toString() : '',
-            age: profile.age ? profile.age.toString() : ''
-          });
-          
-          // Load personal bests
-          const bests = await getPersonalBests(id);
-          setPersonalBests(bests);
-          
-          // Load user statistics
-          const stats = await getUserStatistics(id);
-          setUserStats(stats);
-          // Load achievements
-          const ach = await getAchievements(id);
-          setAchievements(ach);
-          
-          // Load body measurements (placeholder for now)
-          setBodyMeasurements({ weight: null, body_fat_percentage: null });
-          
-          // Load weekly progress (placeholder for now)
-          setWeeklyProgress({ workout_progress: 0, current_streak: 0, weekly_workouts: 0 });
-          
-          // Load recent activity (placeholder for now)
-          setRecentActivity([]);
-          
-          // Load weekly calendar (placeholder for now)
-          setWeeklyCalendar([]);
-          
-          // Load profile picture
-          try {
-            const profilePic = await getProfilePicture(id);
-            setProfilePicture(profilePic);
-          } catch (error) {
-            console.log('Profile picture API not available');
-          }
-          
-          // Load gamification data
-          try {
-            const levelData = await getUserLevel(id);
-            setUserLevel(levelData);
-            
-            const badgesData = await getUserBadges(id);
-            setUserBadges(badgesData.slice(0, 3)); // Show only first 3 badges
-          } catch (error) {
-            console.log('Gamification API not available');
-          }
-        }
-      } catch (error) {
-        console.error('Error loading user data:', error);
-        Alert.alert('Error', 'Failed to load user data.');
-      } finally {
-        setLoading(false);
+  // Load (and reload whenever this tab is opened, e.g. after a workout)
+  const loadUserData = useCallback(async () => {
+    try {
+      const id = await getCurrentUserId();
+      setUserId(id);
+      if (!id) return;
+
+      const [profile, bests, stats, ach, history, measurements, picture, levelData, badgesData] = await Promise.all([
+        getUserProfile(id).catch(() => null),
+        getPersonalBests(id).catch(() => []),
+        getUserStatistics(id).catch(() => null),
+        getAchievements(id).catch(() => []),
+        getWorkoutHistory(id).catch(() => []),
+        getBodyMeasurements(id).catch(() => null),
+        getProfilePicture(id),
+        getUserLevel(id),
+        getUserBadges(id)
+      ]);
+
+      if (profile) {
+        setUserProfile(profile);
+        setEditForm({
+          display_name: profile.display_name || '',
+          height: profile.height ? profile.height.toString() : '',
+          weight: profile.weight ? profile.weight.toString() : '',
+          age: profile.age ? profile.age.toString() : ''
+        });
       }
-    };
-    
-    loadUserData();
+      setPersonalBests(bests || []);
+      if (stats) setUserStats(stats);
+      setAchievements(ach || []);
+
+      const summary = summarizeHistory(Array.isArray(history) ? history : [], stats);
+      setWeeklyProgress(summary.weeklyProgress);
+      setWeeklyCalendar(summary.weeklyCalendar);
+      setRecentActivity(summary.recentActivity);
+
+      const latest = (metric) => measurements?.measurements?.[metric]?.[0]?.value ?? null;
+      setBodyMeasurements({
+        weight: latest('weight') ?? profile?.weight ?? null,
+        body_fat_percentage: latest('bodyFat')
+      });
+
+      setProfilePicture(picture || null);
+      setUserLevel(levelData);
+      setUserBadges((badgesData || []).slice(0, 3));
+    } catch (error) {
+      Alert.alert('Error', 'Failed to load your profile. Pull down or reopen the tab to retry.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadUserData();
+    }, [loadUserData])
+  );
 
   const handleEditProfile = () => {
     setEditModalVisible(true);
@@ -149,17 +191,20 @@ export default function ProfilePage({ route }) {
           age: editForm.age ? parseInt(editForm.age) : null
         });
         
-        // Update local state
-        setUserProfile({
+        // Update local state (keep the other profile fields)
+        setUserProfile((prev) => ({
+          ...prev,
           display_name: editForm.display_name,
-          avatar_initial: editForm.display_name.charAt(0).toUpperCase()
-        });
+          avatar_initial: editForm.display_name.charAt(0).toUpperCase(),
+          height: editForm.height ? parseFloat(editForm.height) : null,
+          weight: editForm.weight ? parseFloat(editForm.weight) : null,
+          age: editForm.age ? parseInt(editForm.age) : null
+        }));
         
         setEditModalVisible(false);
         Alert.alert('Success', 'Profile updated successfully!');
       }
     } catch (error) {
-      console.error('Error saving profile:', error);
       Alert.alert('Error', 'Failed to save profile.');
     }
   };
@@ -181,9 +226,40 @@ export default function ProfilePage({ route }) {
         Alert.alert('Success', 'Personal best updated!');
       }
     } catch (error) {
-      console.error('Error saving personal best:', error);
       Alert.alert('Error', 'Failed to save personal best.');
     }
+  };
+
+  // Two quick prompts: exercise name, then weight
+  const promptNewPersonalBest = () => {
+    if (Platform.OS !== 'ios' || !Alert.prompt) {
+      Alert.alert('Personal Best', 'Adding personal bests is available on iPhone.');
+      return;
+    }
+    Alert.prompt('New Personal Best', 'Exercise name (e.g. Bench Press)', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Next',
+        onPress: (name) => {
+          const exercise = (name || '').trim();
+          if (!exercise) return;
+          Alert.prompt('Weight (kg)', `Your best for ${exercise}`, [
+            { text: 'Cancel', style: 'cancel' },
+            {
+              text: 'Save',
+              onPress: (value) => {
+                const weight = parseFloat(value);
+                if (!weight || weight <= 0) {
+                  Alert.alert('Invalid weight', 'Please enter a number greater than 0.');
+                  return;
+                }
+                handleAddPersonalBest(exercise, weight);
+              }
+            }
+          ], 'plain-text', '', 'decimal-pad');
+        }
+      }
+    ]);
   };
 
   const formatTime = (minutes) => {
@@ -212,17 +288,15 @@ export default function ProfilePage({ route }) {
         {/* Profile Header */}
         <View style={[styles.profileHeader, { backgroundColor: colors.surface }]}>
           <TouchableOpacity 
-            style={[styles.avatarContainer, { backgroundColor: colors.background }]}
+            style={[styles.avatarContainer, { backgroundColor: colors.primary }]}
             onPress={() => setProfilePictureModalVisible(true)}
           >
-            {profilePicture && profilePicture.image_url && !profilePicture.image_url.startsWith('avatar_') ? (
-              <Image source={{ uri: profilePicture.image_url }} style={styles.avatarImage} />
-            ) : profilePicture && profilePicture.image_url && profilePicture.image_url.startsWith('avatar_') ? (
-              <Text style={styles.avatarEmoji}>
-                {profilePicture.image_url.split('_')[2] || '💪'}
-              </Text>
+            {profilePicture ? (
+              <Image source={{ uri: profilePicture }} style={styles.avatarImage} />
             ) : (
-              <Text style={[styles.avatarText, { color: colors.textInverse }]}>{userProfile.avatar_initial}</Text>
+              <Text style={[styles.avatarText, { color: '#fff' }]}>
+                {(userProfile.avatar_initial || userProfile.display_name || 'U').charAt(0).toUpperCase()}
+              </Text>
             )}
             <View style={[styles.cameraIcon, { backgroundColor: colors.primary }]}>
               <Ionicons name="camera" size={16} color="#fff" />
@@ -246,7 +320,7 @@ export default function ProfilePage({ route }) {
         <View style={[styles.quickActions, { backgroundColor: colors.surface }]}>
           <TouchableOpacity 
             style={styles.quickAction}
-            onPress={() => Alert.alert('Friends', 'Friends feature coming soon!')}
+            onPress={() => navigation.navigate('Social', { screen: 'Friends' })}
           >
             <Ionicons name="people" size={24} color="#0097e6" />
             <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Friends</Text>
@@ -267,7 +341,7 @@ export default function ProfilePage({ route }) {
           </TouchableOpacity>
           <TouchableOpacity 
             style={styles.quickAction}
-            onPress={() => Alert.alert('Share Profile', `Check out my fitness journey! Level ${userLevel.level} with ${userStats.total_workouts} workouts completed!`)}
+            onPress={() => Share.share({ message: `I'm Level ${userLevel.level} on MacroMuscles with ${userStats.total_workouts} workouts completed! 💪` }).catch(() => {})}
           >
             <Ionicons name="share-social" size={24} color="#44bd32" />
             <Text style={[styles.quickActionText, { color: colors.textSecondary }]}>Share</Text>
@@ -278,9 +352,7 @@ export default function ProfilePage({ route }) {
         <View style={[styles.section, { backgroundColor: colors.surface }]}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Weekly Progress</Text>
-            <TouchableOpacity onPress={() => Alert.alert('Progress Details', `Weekly Goal: ${weeklyProgress.weekly_workouts}/${weeklyProgress.weekly_goal || 5} workouts\nCurrent Streak: ${weeklyProgress.current_streak} days`)}>
-              <Text style={[styles.viewAllText, { color: colors.primary }]}>View Details</Text>
-            </TouchableOpacity>
+            <View />
           </View>
           <View style={styles.progressOverview}>
             <View style={styles.progressItem}>
@@ -341,28 +413,16 @@ export default function ProfilePage({ route }) {
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: colors.primary }]}>{userStats.total_workouts}</Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Workouts</Text>
-              <View style={styles.statTrend}>
-                <Ionicons name="trending-up" size={12} color={colors.success} />
-                <Text style={[styles.statTrendText, { color: colors.success }]}>+12%</Text>
-              </View>
             </View>
             
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: colors.primary }]}>{userStats.total_calories_burned}</Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Calories</Text>
-              <View style={styles.statTrend}>
-                <Ionicons name="trending-up" size={12} color={colors.success} />
-                <Text style={[styles.statTrendText, { color: colors.success }]}>+8%</Text>
-              </View>
             </View>
             
             <View style={styles.statItem}>
               <Text style={[styles.statValue, { color: colors.primary }]}>{formatTime(userStats.total_workout_time)}</Text>
               <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Time</Text>
-              <View style={styles.statTrend}>
-                <Ionicons name="trending-up" size={12} color={colors.success} />
-                <Text style={[styles.statTrendText, { color: colors.success }]}>+15%</Text>
-              </View>
             </View>
             
             <View style={styles.statItem}>
@@ -380,9 +440,7 @@ export default function ProfilePage({ route }) {
         <View style={[styles.section, { backgroundColor: colors.surface }]}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Activity</Text>
-            <TouchableOpacity onPress={() => Alert.alert('Recent Activity', `You have ${recentActivity.length} recent activities. Check your workout history for more details!`)}>
-              <Text style={[styles.viewAllText, { color: colors.primary }]}>View All</Text>
-            </TouchableOpacity>
+            <View />
           </View>
           <View style={styles.activityList}>
             {recentActivity.length === 0 ? (
@@ -420,7 +478,7 @@ export default function ProfilePage({ route }) {
           <View style={[styles.section, { backgroundColor: colors.surface }]}>
             <View style={styles.sectionHeader}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Badges</Text>
-              <TouchableOpacity onPress={() => Alert.alert('Badges', `You have earned ${userBadges.length} badges! Keep working out to unlock more.`)}>
+              <TouchableOpacity onPress={() => navigation.navigate('AchievementsPage')}>
                 <Text style={[styles.viewAllText, { color: colors.primary }]}>View All</Text>
               </TouchableOpacity>
             </View>
@@ -441,9 +499,9 @@ export default function ProfilePage({ route }) {
         <View style={[styles.section, { backgroundColor: colors.surface }]}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>This Week</Text>
-            <TouchableOpacity onPress={() => Alert.alert('Calendar', 'Full calendar view coming soon!')}>
-              <Text style={[styles.viewAllText, { color: colors.primary }]}>Full Calendar</Text>
-            </TouchableOpacity>
+            <Text style={[styles.viewAllText, { color: colors.textSecondary }]}>
+              {weeklyProgress.weekly_workouts}/{WEEKLY_WORKOUT_GOAL} workouts
+            </Text>
           </View>
           <View style={styles.weekCalendar}>
             {weeklyCalendar.length > 0 ? weeklyCalendar.map((day, index) => (
@@ -496,17 +554,19 @@ export default function ProfilePage({ route }) {
         <View style={[styles.section, { backgroundColor: colors.surface }]}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Personal Best</Text>
-            <Ionicons name="chevron-forward" size={24} color={colors.text} />
+            <TouchableOpacity onPress={promptNewPersonalBest} accessibilityLabel="Add personal best">
+              <Ionicons name="add" size={24} color={colors.primary} />
+            </TouchableOpacity>
           </View>
           
           {personalBests.length === 0 ? (
-            <Text style={[styles.noDataText, { color: colors.textSecondary }]}>No personal bests yet. Complete workouts to see your records!</Text>
+            <Text style={[styles.noDataText, { color: colors.textSecondary }]}>No personal bests yet. Tap + to log your best lift.</Text>
           ) : (
             personalBests.slice(0, 3).map((best, index) => (
               <View key={index} style={[styles.exerciseRow, { borderBottomColor: colors.borderLight }]}>
-                <View style={[styles.weightBadge, { backgroundColor: colors.background }]}>
-                  <Text style={[styles.weightValue, { color: colors.textInverse }]}>{best.weight}</Text>
-                  <Text style={[styles.weightUnit, { color: colors.textInverse }]}>Kg</Text>
+                <View style={[styles.weightBadge, { backgroundColor: colors.primary }]}>
+                  <Text style={[styles.weightValue, { color: '#fff' }]}>{best.weight}</Text>
+                  <Text style={[styles.weightUnit, { color: '#fff' }]}>kg</Text>
                 </View>
                 
                 <Text style={[styles.exerciseName, { color: colors.text }]}>{best.exercise_name}</Text>
@@ -620,10 +680,8 @@ export default function ProfilePage({ route }) {
       <ProfilePictureUpload
         visible={profilePictureModalVisible}
         onClose={() => setProfilePictureModalVisible(false)}
-        userId={userId}
-        onSuccess={(imageUrl) => {
-          setProfilePicture({ image_url: imageUrl });
-        }}
+        hasPicture={!!profilePicture}
+        onSuccess={(imageDataUri) => setProfilePicture(imageDataUri)}
       />
     </SafeAreaView>
   );

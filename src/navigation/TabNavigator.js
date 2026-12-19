@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Import theme
 import { useTheme } from '../theme/ThemeContext';
@@ -20,7 +21,6 @@ import WorkoutMain from '../screen/WorkoutMain';
 import WorkoutPreferences from '../screen/WorkoutPreferences';
 import MonthlyWorkoutPlan from '../screen/MonthlyWorkoutPlan';
 import DailyWorkout from '../screen/DailyWorkout';
-import Settings from '../screen/Settings';
 import BodyMeasurementScreen from '../screen/BodyMeasurementScreen';
 
 
@@ -49,7 +49,6 @@ function SocialStackScreen() {
       <SocialStack.Screen name="ShareWorkout" component={ShareWorkout} />
       <SocialStack.Screen name="Comments" component={Comments} />
       <SocialStack.Screen name="UserProfile" component={UserProfile} />
-      <SocialStack.Screen name="Settings" component={Settings} />
       <SocialStack.Screen name="BodyMeasurementsScreen" component={BodyMeasurementScreen} />
     </SocialStack.Navigator>
   );
@@ -59,6 +58,7 @@ const Tab = createBottomTabNavigator();
 
 export default function TabNavigator() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   
   return (
     <Tab.Navigator
@@ -85,8 +85,8 @@ export default function TabNavigator() {
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopColor: colors.tabBarBorder,
-          height: 58,
-          paddingBottom: 6,
+          height: 62 + insets.bottom,
+          paddingBottom: Math.max(insets.bottom, 8),
           paddingTop: 6,
           elevation: 0,
         },

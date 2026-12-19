@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,38 +9,77 @@ import {
   ScrollView,
   Animated,
   Dimensions,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { saveChallengeProgress, getChallengeProgress } from '../../api/challenges';
+import { getCurrentUserId } from '../../api/auth';
 
 const { width } = Dimensions.get('window');
 
-function formatTime(seconds) {
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const s = (seconds % 60).toString().padStart(2, '0');
+function formatTime(ms) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
+  const s = (totalSeconds % 60).toString().padStart(2, '0');
   return `${m}:${s}`;
 }
 
+const CHALLENGE_NAME = 'Sprint Challenge';
+
 export default function SprintChallenge({ navigation }) {
-  const [timer, setTimer] = useState(0);
+  const [timer, setTimer] = useState(0); // elapsed milliseconds
   const [isRunning, setIsRunning] = useState(false);
   const [history, setHistory] = useState([]);
+  const [saving, setSaving] = useState(false);
   const intervalRef = useRef(null);
+  const startedAtRef = useRef(0);
   const fadeAnim = useRef(new Animated.Value(1)).current;
 
+  // Load saved sessions from the server
+  useEffect(() => {
+    (async () => {
+      try {
+        const id = await getCurrentUserId();
+        if (!id) return;
+        const saved = await getChallengeProgress(id, CHALLENGE_NAME);
+        setHistory(saved.map((item) => ({ time: Math.round(item.duration * 1000), date: new Date(item.completed_at) })));
+      } catch (error) {
+        console.warn('Could not load challenge history:', error?.message);
+      }
+    })();
+  }, []);
+
+  // Timing is based on the clock, not on counting interval ticks, so it stays accurate.
   const startTimer = () => {
-    if (!isRunning) {
-      setIsRunning(true);
-      intervalRef.current = setInterval(() => {
-        setTimer(prev => prev + 1);
-      }, 1000);
-    }
+    if (isRunning) return;
+    startedAtRef.current = Date.now() - timer;
+    setIsRunning(true);
+    intervalRef.current = setInterval(() => {
+      setTimer(Date.now() - startedAtRef.current);
+    }, 250);
   };
 
-  const stopTimer = () => {
-    if (isRunning) {
-      setIsRunning(false);
-      clearInterval(intervalRef.current);
-      setHistory([{ time: timer, date: new Date() }, ...history]);
+  const stopTimer = async () => {
+    if (!isRunning) return;
+    clearInterval(intervalRef.current);
+    setIsRunning(false);
+    const elapsed = Date.now() - startedAtRef.current;
+    setTimer(elapsed);
+    if (elapsed < 1000) return; // ignore accidental taps
+
+    setHistory((prev) => [{ time: elapsed, date: new Date() }, ...prev]);
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      Alert.alert('Not Logged In', 'Log in to save your progress.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveChallengeProgress({ challenge_name: CHALLENGE_NAME, duration: Math.round(elapsed / 10) / 100 });
+    } catch (error) {
+      Alert.alert('Error', error?.message || 'Failed to save your progress.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -50,7 +89,7 @@ export default function SprintChallenge({ navigation }) {
     setTimer(0);
   };
 
-  React.useEffect(() => {
+  useEffect(() => {
     return () => clearInterval(intervalRef.current);
   }, []);
 
@@ -83,11 +122,11 @@ export default function SprintChallenge({ navigation }) {
               <Text style={styles.actionButtonText}>Start</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.actionButton, !isRunning && timer === 0 && styles.actionButtonDisabled]}
+              style={[styles.actionButton, !isRunning && styles.actionButtonDisabled]}
               onPress={stopTimer}
-              disabled={!isRunning && timer === 0}
+              disabled={!isRunning || saving}
             >
-              <Ionicons name="pause" size={24} color={!isRunning && timer === 0 ? '#bbb' : '#fff'} />
+              <Ionicons name="pause" size={24} color={!isRunning ? '#bbb' : '#fff'} />
               <Text style={styles.actionButtonText}>Stop</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.actionButton} onPress={resetTimer}>

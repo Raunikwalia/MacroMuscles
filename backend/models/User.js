@@ -17,6 +17,27 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true
+  },
+  accepted_terms_at: {
+    type: Date,
+    default: null
+  },
+  banned: {
+    type: Boolean,
+    default: false
+  },
+  // Password reset (6-digit code, stored hashed)
+  reset_code_hash: {
+    type: String,
+    default: null
+  },
+  reset_code_expires: {
+    type: Date,
+    default: null
+  },
+  reset_attempts: {
+    type: Number,
+    default: 0
   }
 }, {
   timestamps: true
@@ -27,7 +48,7 @@ userSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();
   
   try {
-    const salt = await bcrypt.genSalt(10);
+    const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);
     next();
   } catch (error) {

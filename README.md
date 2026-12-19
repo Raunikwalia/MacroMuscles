@@ -1,111 +1,50 @@
-# MacroMuscles App with MySQL Backend
+# MacroMuscles
 
-A fitness tracking application with user authentication using React Native and MySQL.
+A fitness app built with React Native (Expo) and a Node.js + MongoDB backend: workouts, challenges, diet plans, calorie tracking, body measurements, achievements and a social feed.
 
-## Project Structure
+## Project structure
 
 ```
 macroMuscles/
-├── src/                    # React Native app code
-│   ├── api/                # API integration
-│   ├── assets/             # Images and assets
-│   ├── navigation/         # Navigation components
-│   ├── screen/             # Screen components
-│   │   ├── challenges/     # Challenge screens
-│   │   ├── login/          # Authentication screens
-│   │   └── workouts/       # Workout screens
-│   └── style/              # Style files
-└── backend/                # Node.js server
-    ├── server.js           # Express server
-    ├── package.json        # Backend dependencies
-    ├── .env                # Environment variables
-    └── db_setup.sql        # Database setup script
+├── App.js                 # Root navigator
+├── app.json               # Expo config (name, bundle id, permissions)
+├── src/
+│   ├── api/               # Backend calls (config.js holds the server URL and support email)
+│   ├── components/        # Shared UI (report/block sheet, health disclaimer, …)
+│   ├── navigation/        # Tab navigator
+│   ├── screen/            # Screens (login, workouts, challenges, diets, social, …)
+│   ├── theme/             # Light/dark theme
+│   └── utils/             # Photo picking/resizing
+└── backend/
+    ├── server.js          # Express API
+    ├── models/            # Mongoose models
+    └── lib/               # Email, privacy/terms pages, admin moderation page
 ```
 
-## Setup Instructions
+## Running the app
 
-### 1. Setting up MySQL Database
+```bash
+npm install
+npx expo start
+```
 
-1. Install MySQL if you haven't already:
-   - Windows: Download and install from [MySQL website](https://dev.mysql.com/downloads/installer/)
-   - macOS: `brew install mysql`
-   - Linux: `sudo apt install mysql-server`
+The app talks to the backend URL in `src/api/config.js`. To use a local backend, change `SERVER_URL` to your computer's LAN address (e.g. `http://192.168.1.20:3000`).
 
-2. Start MySQL service:
-   - Windows: Through services or MySQL Workbench
-   - macOS: `brew services start mysql`
-   - Linux: `sudo systemctl start mysql`
+## Running the backend
 
-3. Create the database and tables:
-   ```bash
-   mysql -u root -p < backend/db_setup.sql
-   ```
-   
-   Alternatively, you can run the SQL commands directly in MySQL Workbench or MySQL CLI.
+```bash
+cd backend
+cp .env.example .env      # then fill in MONGODB_URI and JWT_SECRET at minimum
+npm install
+npm run dev
+```
 
-### 2. Setting up the Backend Server
+See [backend/README.md](backend/README.md) for environment variables, deployment and moderation.
 
-1. Navigate to the backend directory:
-   ```bash
-   cd backend
-   ```
+## Before submitting to the App Store
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-
-3. Update the `.env` file with your MySQL credentials:
-   ```
-   DB_HOST=localhost
-   DB_USER=root
-   DB_PASSWORD=your_password
-   DB_NAME=macromuscles_db
-   PORT=3000
-   JWT_SECRET=your_secret_key
-   ```
-
-4. Start the server:
-   ```bash
-   npm start
-   ```
-   
-   For development with auto-reload:
-   ```bash
-   npm run dev
-   ```
-
-### 3. Setting up the React Native App
-
-1. Install dependencies in the project root:
-   ```bash
-   npm install
-   ```
-
-2. Update the API URL in `src/api/auth.js` if needed:
-   - For Android Emulator: `http://10.0.2.2:3000/api` (default)
-   - For iOS Simulator: `http://localhost:3000/api`
-   - For physical device: Use your computer's IP address
-
-3. Start the React Native app:
-   ```bash
-   npm start
-   ```
-
-## Testing the Authentication
-
-1. Register a new user through the app
-2. Login with the registered credentials
-3. You can also use the test user:
-   - Email: test@example.com
-   - Password: password123
-
-## API Endpoints
-
-- `POST /api/register` - Register a new user
-  - Body: `{ "name": "User Name", "email": "user@example.com", "password": "password123" }`
-
-- `POST /api/login` - Login a user
-  - Body: `{ "email": "user@example.com", "password": "password123" }`
-
-- `GET /api/health` - Check server status 
+- Set `SUPPORT_EMAIL` in `src/api/config.js` and in the backend environment.
+- Deploy the backend on a paid (always-on) plan and set all environment variables.
+- Check that `https://<your-server>/privacy` and `/terms` load, and enter the privacy URL in App Store Connect.
+- Create a demo account for App Review and put its login in the review notes.
+- Build and submit with EAS: `eas build -p ios` then `eas submit -p ios`.
