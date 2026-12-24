@@ -1,6 +1,6 @@
 # MacroMuscles Backend
 
-Express + MongoDB API for the MacroMuscles app.
+Express + MySQL API for the MacroMuscles app.
 
 ## Setup
 
@@ -10,20 +10,21 @@ npm install
 npm run dev            # or: npm start
 ```
 
-Requires Node 20+.
+Requires Node 20+ and MySQL 8 (or a MySQL-compatible host such as TiDB Cloud). The database and all tables are created automatically on first start (`lib/db.js`).
 
 ## Environment variables
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `MONGODB_URI` | yes | MongoDB connection string (e.g. Atlas) |
+| `DATABASE_URL` | yes | `mysql://user:password@host:port/macromuscles`. TLS is used for any host except localhost. |
+| `DB_SSL`, `DB_SSL_CA` | no | `DB_SSL=false` disables TLS, `true` forces it. `DB_SSL_CA` is a PEM CA certificate for hosts with a private CA (e.g. Aiven). |
 | `JWT_SECRET` | yes | Long random string used to sign login tokens (`openssl rand -hex 32`). The server refuses to start without it. |
 | `PORT` | no | Defaults to 3000 |
 | `NODE_ENV` | no | Set to `production` in production |
 | `SUPPORT_EMAIL` | recommended | Contact address shown on `/privacy` and `/terms` |
 | `ADMIN_KEY` | recommended | Password for the `/admin` moderation page. Without it, admin routes are disabled. |
 | `ADMIN_EMAIL` | recommended | Gets an email for every new report |
-| `RESEND_API_KEY`, `EMAIL_FROM` | recommended | Sends password reset codes and report emails via [Resend](https://resend.com). Without these, reset codes are only printed to the server log in development. |
+| `BREVO_API_KEY`, `EMAIL_FROM` | recommended | Sends password reset codes and report emails via [Brevo](https://brevo.com). `SMTP_USER`/`SMTP_PASS` (Gmail App Password) or `RESEND_API_KEY` also work. Without any of these, reset codes are only printed to the server log in development. |
 
 Never commit `.env`. It is in `.gitignore`.
 
@@ -65,4 +66,4 @@ Apple expects reports to be acted on within 24 hours, so check it daily (or set 
 
 **Render:** `render.yaml` is included. Use a paid plan, because free instances sleep and App Review may hit a slow cold start. Set the environment variables in the dashboard.
 
-**Fly.io:** `flyctl launch`, then `flyctl secrets set JWT_SECRET=... MONGODB_URI=...`, then `flyctl deploy`.
+**Fly.io:** `flyctl launch`, then `flyctl secrets set JWT_SECRET=... DATABASE_URL=...`, then `flyctl deploy`.

@@ -14,7 +14,8 @@ services:
       - key: PORT
         value: 10000
       # Set these in the Render dashboard (never commit them):
-      - key: MONGODB_URI
+      # mysql://user:password@host:port/macromuscles (TiDB Cloud, Aiven, etc.)
+      - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
         sync: false
