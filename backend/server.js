@@ -8,7 +8,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
-const { sendEmail } = require('./lib/email');
+const { sendEmail, verifyEmail } = require('./lib/email');
 const { privacyPolicy, termsOfUse } = require('./lib/legal');
 const { adminPage } = require('./lib/adminPage');
 const { groupsForName, cleanGroups, isCardio } = require('./lib/muscles');
@@ -1319,6 +1319,7 @@ if (require.main === module) {
     .then(() => {
       console.log('Connected to MongoDB');
       app.listen(PORT, '0.0.0.0', () => console.log(`Server running on port ${PORT}`));
+      verifyEmail();
     })
     .catch((err) => {
       console.error('Error connecting to MongoDB:', err.message);
