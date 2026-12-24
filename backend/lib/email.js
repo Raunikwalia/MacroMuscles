@@ -1,14 +1,22 @@
-// Email sender. Two providers, picked by which env vars are set:
-//   1. SMTP (e.g. Gmail): SMTP_USER + SMTP_PASS (+ optional SMTP_HOST/SMTP_PORT, default Gmail).
+// Email sender. The first configured provider is used:
+//   1. Brevo (https://brevo.com) over HTTPS: BREVO_API_KEY + EMAIL_FROM.
+//      Works on hosts that block SMTP ports (e.g. Render's free plan).
+//      The EMAIL_FROM address must be a verified sender in Brevo.
+//   2. SMTP (e.g. Gmail): SMTP_USER + SMTP_PASS (+ optional SMTP_HOST/SMTP_PORT, default Gmail).
 //      For Gmail, SMTP_PASS must be a 16-character App Password, not the account password.
-//   2. Resend (https://resend.com): RESEND_API_KEY + EMAIL_FROM (needs a verified domain).
-// If neither is configured, emails are skipped and a warning is logged.
+//   3. Resend (https://resend.com) over HTTPS: RESEND_API_KEY + EMAIL_FROM (needs a verified domain).
+// If none is configured, emails are skipped and a warning is logged.
 
 const nodemailer = require('nodemailer');
 
+const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
 const RESEND_URL = 'https://api.resend.com/emails';
 
 let transporter = null;
+
+function useBrevo() {
+  return Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_FROM);
+}
 
 function useSmtp() {
   return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
@@ -19,7 +27,46 @@ function useResend() {
 }
 
 function isEmailConfigured() {
-  return useSmtp() || useResend();
+  return useBrevo() || useSmtp() || useResend();
+}
+
+function fromAddress() {
+  return process.env.EMAIL_FROM || `MacroMuscles <${process.env.SMTP_USER}>`;
+}
+
+function replyToAddress() {
+  return process.env.SUPPORT_EMAIL || parseAddress(fromAddress()).email;
+}
+
+// "MacroMuscles <a@b.com>" -> { name: 'MacroMuscles', email: 'a@b.com' }
+function parseAddress(value) {
+  const match = /^\s*(.*?)\s*<([^>]+)>\s*$/.exec(value || '');
+  if (match) return { name: match[1].replace(/^"|"$/g, '') || undefined, email: match[2].trim() };
+  return { email: String(value || '').trim() };
+}
+
+async function sendViaBrevo({ to, subject, text, html }) {
+  const res = await fetch(BREVO_URL, {
+    method: 'POST',
+    headers: {
+      'api-key': process.env.BREVO_API_KEY,
+      'Content-Type': 'application/json',
+      Accept: 'application/json'
+    },
+    body: JSON.stringify({
+      sender: parseAddress(fromAddress()),
+      to: (Array.isArray(to) ? to : [to]).map((email) => ({ email })),
+      replyTo: { email: replyToAddress() },
+      subject,
+      textContent: text,
+      ...(html ? { htmlContent: html } : {})
+    })
+  });
+  if (!res.ok) {
+    console.error('[email] Brevo send failed:', res.status, await res.text());
+    return false;
+  }
+  return true;
 }
 
 function getTransporter() {
@@ -35,19 +82,8 @@ function getTransporter() {
   return transporter;
 }
 
-function fromAddress() {
-  return process.env.EMAIL_FROM || `MacroMuscles <${process.env.SMTP_USER}>`;
-}
-
 async function sendViaSmtp({ to, subject, text, html }) {
-  await getTransporter().sendMail({
-    from: fromAddress(),
-    replyTo: process.env.SUPPORT_EMAIL || process.env.SMTP_USER,
-    to,
-    subject,
-    text,
-    html
-  });
+  await getTransporter().sendMail({ from: fromAddress(), replyTo: replyToAddress(), to, subject, text, html });
   return true;
 }
 
@@ -69,19 +105,25 @@ async function sendViaResend({ to, subject, text, html }) {
 
 async function sendEmail(message) {
   if (!isEmailConfigured()) {
-    console.warn(`[email] Not configured (SMTP_USER/SMTP_PASS or RESEND_API_KEY/EMAIL_FROM). Skipped: "${message.subject}"`);
+    console.warn(`[email] Not configured (BREVO_API_KEY, SMTP_USER/SMTP_PASS or RESEND_API_KEY). Skipped: "${message.subject}"`);
     return false;
   }
   try {
-    return useSmtp() ? await sendViaSmtp(message) : await sendViaResend(message);
+    if (useBrevo()) return await sendViaBrevo(message);
+    if (useSmtp()) return await sendViaSmtp(message);
+    return await sendViaResend(message);
   } catch (err) {
     console.error('[email] Send error:', err.message);
     return false;
   }
 }
 
-// Checks the SMTP login at startup so a bad App Password shows up in the logs right away.
+// Logs which provider is active at startup; for SMTP it also checks the login.
 async function verifyEmail() {
+  if (useBrevo()) {
+    console.log(`[email] Using Brevo, sending as ${parseAddress(fromAddress()).email}`);
+    return;
+  }
   if (!useSmtp()) return;
   try {
     await getTransporter().verify();

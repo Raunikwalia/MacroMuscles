@@ -2,7 +2,7 @@ services:
   - type: web
     name: macromuscles-backend
     env: node
-    plan: starter # paid plan: the free plan sleeps and App Review may hit a cold start
+    plan: free # sleeps after ~15 min idle; switch to starter to stay always-on
     rootDir: .
     buildCommand: npm ci --omit=dev
     startCommand: node server.js
@@ -24,10 +24,8 @@ services:
         sync: false
       - key: SUPPORT_EMAIL
         sync: false
-      # Gmail SMTP (App Password). Leave RESEND_API_KEY unset when using these.
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
+      # Email via Brevo's HTTPS API (works on the free plan, which blocks SMTP)
+      - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM
         sync: false
