@@ -1,6 +1,6 @@
 // Backend location. The API lives under /api; legal pages are served from the root.
 // Override for local development: EXPO_PUBLIC_SERVER_URL=http://192.168.1.20:3000 npx expo start
-export const SERVER_URL = process.env.EXPO_PUBLIC_SERVER_URL || 'https://macromuscles.onrender.com';
+export const SERVER_URL = process.env.EXPO_PUBLIC_SERVER_URL || 'https://macromuscles-ig2q.onrender.com';
 export const API_URL = `${SERVER_URL}/api`;
 
 // Public pages required by the App Store (also linked from Register and Settings)
