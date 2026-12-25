@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -17,6 +17,7 @@ import { useTheme } from '../theme/ThemeContext';
 
 export default function WorkoutPreferences({ navigation }) {
   const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [selectedSplit, setSelectedSplit] = useState('');
   const [includeCardio, setIncludeCardio] = useState(false);
   const [cardioType, setCardioType] = useState('moderate');
@@ -250,29 +251,29 @@ export default function WorkoutPreferences({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   header: {
     padding: 20,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     marginBottom: 10,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1a1a1a',
+    color: colors.text,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
     lineHeight: 22,
   },
   sectionContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     margin: 16,
     borderRadius: 16,
     padding: 20,
@@ -285,24 +286,24 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#1a1a1a',
+    color: colors.text,
     marginBottom: 8,
   },
   sectionSubtitle: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     marginBottom: 20,
   },
   optionsContainer: {
     flexDirection: 'column',
   },
   optionCard: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
     borderWidth: 2,
-    borderColor: '#e0e0e0',
+    borderColor: colors.border,
     position: 'relative',
   },
   selectedOptionCard: {
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
   optionName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#1a1a1a',
+    color: colors.text,
     marginLeft: 12,
   },
   selectedOptionText: {
@@ -325,12 +326,12 @@ const styles = StyleSheet.create({
   },
   optionDescription: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     marginBottom: 4,
   },
   optionFrequency: {
     fontSize: 12,
-    color: '#888',
+    color: colors.textTertiary,
     fontWeight: '500',
   },
   checkmark: {
@@ -358,12 +359,12 @@ const styles = StyleSheet.create({
   },
   cardioButton: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 16,
     marginHorizontal: 4,
     borderWidth: 2,
-    borderColor: '#e0e0e0',
+    borderColor: colors.border,
     alignItems: 'center',
   },
   selectedCardioButton: {
@@ -373,7 +374,7 @@ const styles = StyleSheet.create({
   cardioButtonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1a1a1a',
+    color: colors.text,
     marginBottom: 4,
   },
   selectedCardioButtonText: {
@@ -381,7 +382,7 @@ const styles = StyleSheet.create({
   },
   cardioButtonDescription: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   continueButton: {
@@ -399,7 +400,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   disabledButton: {
-    backgroundColor: '#ccc',
+    backgroundColor: colors.surfaceTertiary,
     shadowOpacity: 0,
     elevation: 0,
   },

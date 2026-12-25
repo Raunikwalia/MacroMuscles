@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -21,7 +21,10 @@ import {
 } from '../../api/social';
 import { getCurrentUserId } from '../../api/auth';
 
+import { useTheme } from '../../theme/ThemeContext';
 export default function Friends({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [userId, setUserId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -266,7 +269,7 @@ export default function Friends({ navigation }) {
 
   const renderEmptyList = (message) => (
     <View style={styles.emptyContainer}>
-      <Ionicons name="people-outline" size={64} color="#ccc" />
+      <Ionicons name="people-outline" size={64} color={colors.textTertiary} />
       <Text style={styles.emptyText}>{message}</Text>
     </View>
   );
@@ -282,7 +285,7 @@ export default function Friends({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surface} />
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Friends</Text>
       </View>
@@ -291,7 +294,7 @@ export default function Friends({ navigation }) {
         <TextInput
           style={styles.searchInput}
           placeholder="Search for friends... (min 2 characters)"
-          placeholderTextColor={'#000'}
+          placeholderTextColor={colors.inputPlaceholder}
           value={searchQuery}
           onChangeText={handleSearchChange}
           onSubmitEditing={handleSearch}
@@ -404,7 +407,7 @@ export default function Friends({ navigation }) {
                     style={styles.recentSearchItem}
                     onPress={() => handleRecentSearch(query)}
                   >
-                    <Ionicons name="time-outline" size={16} color="#666" />
+                    <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
                     <Text style={styles.recentSearchText}>{query}</Text>
                   </TouchableOpacity>
                 ))}
@@ -418,50 +421,50 @@ export default function Friends({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   contentContainer: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     paddingHorizontal: 15,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   searchContainer: {
     flexDirection: 'row',
     padding: 15,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   searchInput: {
     flex: 1,
     height: 46,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 23,
     paddingHorizontal: 15,
     fontSize: 16,
@@ -477,9 +480,9 @@ const styles = StyleSheet.create({
   },
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
   },
   tab: {
     flex: 1,
@@ -492,7 +495,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   activeTabText: {
     color: '#E53935',
@@ -506,7 +509,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 15,
     marginBottom: 10,
@@ -538,11 +541,11 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   userEmail: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 2,
   },
   actionButton: {
@@ -568,7 +571,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#44bd32',
   },
   rejectButton: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: '#E53935',
   },
@@ -603,7 +606,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 10,
     textAlign: 'center',
   },
@@ -617,13 +620,13 @@ const styles = StyleSheet.create({
   discoverTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
     marginBottom: 15,
     textAlign: 'center',
   },
   discoverText: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 24,
     marginBottom: 25,
@@ -631,7 +634,7 @@ const styles = StyleSheet.create({
   searchHint: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     paddingHorizontal: 20,
     paddingVertical: 15,
     borderRadius: 25,
@@ -651,7 +654,7 @@ const styles = StyleSheet.create({
   recentSearchesTitle: {
     fontSize: 18,
     fontWeight: '600',
-    color: '#333',
+    color: colors.text,
     marginBottom: 15,
     textAlign: 'center',
   },
@@ -661,18 +664,18 @@ const styles = StyleSheet.create({
   recentSearchItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 20,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#eee',
+    borderColor: colors.border,
     minWidth: 200,
   },
   recentSearchText: {
     marginLeft: 10,
     fontSize: 14,
-    color: '#333',
+    color: colors.text,
   },
 });

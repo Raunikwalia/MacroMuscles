@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -22,9 +22,12 @@ import UniversalWorkoutGIF from '../../components/UniversalWorkoutGIF';
 import { getWorkoutData, workoutAnimations } from '../../data/workoutAnimations';
 import { groupsFromExercises } from '../../utils/muscleRecovery';
 
+import { useTheme } from '../../theme/ThemeContext';
 const { width } = Dimensions.get('window');
 
 const CyclingImage = ({ images, size = 56, onPress }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -52,6 +55,8 @@ const CyclingImage = ({ images, size = 56, onPress }) => {
 };
 
 export default function ArmsWorkout({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [exercises, setExercises] = useState([
     { id: '1', name: 'Barbell Curl', sets: [{ weight: 25, reps: 12, completed: false }], maxReps: 15, muscle: 'biceps' },
     { id: '2', name: 'Hammer Curl', sets: [{ weight: 15, reps: 12, completed: false }], maxReps: 15, muscle: 'biceps' },
@@ -339,7 +344,7 @@ export default function ArmsWorkout({ navigation }) {
               onPress={() => toggleSetCompletion(exercise.id, setIndex)}
             >
               {set.completed ? (
-                <Ionicons name="checkmark" size={18} color="white" />
+                <Ionicons name="checkmark" size={18} color="#fff" />
               ) : (
                 <Text style={styles.checkButtonText}>DO</Text>
               )}
@@ -361,7 +366,7 @@ export default function ArmsWorkout({ navigation }) {
         </View>
 
         <TouchableOpacity style={styles.addSetButton} onPress={() => addSet(exercise.id)}>
-          <Ionicons name="add-circle-outline" size={20} color="#555" />
+          <Ionicons name="add-circle-outline" size={20} color={colors.textTertiary} />
           <Text style={styles.addSetText}>Add Set</Text>
         </TouchableOpacity>
       </View>
@@ -370,12 +375,12 @@ export default function ArmsWorkout({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surfaceSecondary} />
 
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="white" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Arms Workout</Text>
         <TouchableOpacity style={styles.editButton} onPress={() => setEditMode(!editMode)}>
@@ -439,7 +444,7 @@ export default function ArmsWorkout({ navigation }) {
 
             {editMode && (
               <TouchableOpacity style={styles.addExerciseButton} onPress={() => setModalVisible(true)}>
-                <Ionicons name="add-circle" size={24} color="white" />
+                <Ionicons name="add-circle" size={24} color="#fff" />
                 <Text style={styles.addExerciseText}>Add Exercise</Text>
               </TouchableOpacity>
             )}
@@ -457,14 +462,14 @@ export default function ArmsWorkout({ navigation }) {
             <TextInput
               style={styles.modalInput}
               placeholder="Exercise Name"
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.inputPlaceholder}
               value={newExerciseName}
               onChangeText={setNewExerciseName}
             />
             <TextInput
               style={styles.modalInput}
               placeholder="Max Reps"
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.inputPlaceholder}
               value={newExerciseMaxReps}
               onChangeText={setNewExerciseMaxReps}
               keyboardType="numeric"
@@ -517,7 +522,7 @@ export default function ArmsWorkout({ navigation }) {
         <View style={styles.popupOverlay}>
           <View style={styles.popupContent}>
             <TouchableOpacity style={styles.popupClose} onPress={() => setAnimationModalVisible(false)}>
-              <Ionicons name="close" size={24} color="#fff" />
+              <Ionicons name="close" size={24} color={colors.text} />
             </TouchableOpacity>
             <ScrollView contentContainerStyle={styles.popupScroll}>
               {selectedExerciseForAnimation && (
@@ -539,17 +544,17 @@ export default function ArmsWorkout({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#121212' },
+const makeStyles = (colors) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: colors.surface },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: colors.surfaceSecondary,
     borderBottomWidth: 1,
-    borderBottomColor: '#333',
+    borderBottomColor: colors.border,
   },
   backButton: { padding: 8 },
   cycleImageContainer: {
@@ -561,35 +566,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 12,
-    backgroundColor: '#121212',
+    backgroundColor: colors.surface,
   },
-  headerTitle: { fontSize: 18, fontWeight: 'bold', color: 'white' },
+  headerTitle: { fontSize: 18, fontWeight: 'bold', color: colors.text },
   editButton: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: colors.surfaceSecondary,
   },
-  editButtonText: { fontSize: 14, fontWeight: '500', color: 'white' },
-  progressContainer: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: '#1a1a1a' },
-  progressBar: { height: 6, backgroundColor: 'rgba(255, 255, 255, 0.1)', borderRadius: 3, overflow: 'hidden' },
+  editButtonText: { fontSize: 14, fontWeight: '500', color: colors.text },
+  progressContainer: { paddingHorizontal: 16, paddingVertical: 12, backgroundColor: colors.surfaceSecondary },
+  progressBar: { height: 6, backgroundColor: colors.surfaceSecondary, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', backgroundColor: '#E53935', borderRadius: 3 },
-  progressText: { marginTop: 8, fontSize: 12, color: '#bbb', textAlign: 'right' },
+  progressText: { marginTop: 8, fontSize: 12, color: colors.textSecondary, textAlign: 'right' },
   scrollView: { flex: 1 },
-  startSection: { margin: 16, borderRadius: 12, overflow: 'hidden', backgroundColor: '#1e1e1e' },
+  startSection: { margin: 16, borderRadius: 12, overflow: 'hidden', backgroundColor: colors.surfaceSecondary },
   workoutImage: { width: '100%', height: 200 },
   workoutInfoContainer: { padding: 16 },
-  workoutInfoTitle: { fontSize: 24, fontWeight: 'bold', color: 'white', marginBottom: 12 },
-  workoutInfoText: { fontSize: 14, lineHeight: 22, color: '#bbb', marginBottom: 20 },
+  workoutInfoTitle: { fontSize: 24, fontWeight: 'bold', color: colors.text, marginBottom: 12 },
+  workoutInfoText: { fontSize: 14, lineHeight: 22, color: colors.textSecondary, marginBottom: 20 },
   startButton: { backgroundColor: '#E53935', paddingVertical: 16, borderRadius: 8, alignItems: 'center' },
-  startButtonText: { color: 'white', fontSize: 16, fontWeight: 'bold' },
+  startButtonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   workoutContainer: { padding: 16 },
   muscleSection: { marginBottom: 24 },
   muscleTitleContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   muscleDot: { width: 12, height: 12, borderRadius: 6, marginRight: 8 },
-  muscleTitle: { fontSize: 16, fontWeight: 'bold', color: 'white', letterSpacing: 1 },
+  muscleTitle: { fontSize: 16, fontWeight: 'bold', color: colors.text, letterSpacing: 1 },
   exerciseCard: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
@@ -603,33 +608,33 @@ const styles = StyleSheet.create({
   exerciseNameContainer: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   exerciseActions: { flexDirection: 'row', alignItems: 'center' },
   animationButton: { padding: 8, marginRight: 8 },
-  exerciseName: { fontSize: 16, fontWeight: '600', color: 'white' },
+  exerciseName: { fontSize: 16, fontWeight: '600', color: colors.text },
   removeExerciseButton: { padding: 4 },
-  setsHeader: { flexDirection: 'row', paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: '#333', marginBottom: 8 },
-  setsHeaderText: { flex: 1, fontSize: 12, color: '#888', textAlign: 'center', fontWeight: '600' },
-  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#333' },
-  setText: { flex: 1, textAlign: 'center', color: '#bbb' },
+  setsHeader: { flexDirection: 'row', paddingBottom: 8, borderBottomWidth: 1, borderBottomColor: colors.border, marginBottom: 8 },
+  setsHeaderText: { flex: 1, fontSize: 12, color: colors.textTertiary, textAlign: 'center', fontWeight: '600' },
+  setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.border },
+  setText: { flex: 1, textAlign: 'center', color: colors.textSecondary },
   weightInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#444',
+    borderColor: colors.borderLight,
     borderRadius: 8,
     padding: 8,
     textAlign: 'center',
     marginHorizontal: 4,
-    color: 'white',
-    backgroundColor: '#2a2a2a',
+    color: colors.text,
+    backgroundColor: colors.surfaceTertiary,
   },
   repsInput: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#444',
+    borderColor: colors.borderLight,
     borderRadius: 8,
     padding: 8,
     textAlign: 'center',
     marginHorizontal: 4,
-    color: 'white',
-    backgroundColor: '#2a2a2a',
+    color: colors.text,
+    backgroundColor: colors.surfaceTertiary,
   },
   inputCompleted: { backgroundColor: 'rgba(76, 175, 80, 0.2)', borderColor: '#4CAF50' },
   checkButton: {
@@ -647,13 +652,13 @@ const styles = StyleSheet.create({
   checkButtonCompleted: { backgroundColor: '#4CAF50', borderColor: '#4CAF50' },
   removeSetButton: { padding: 4, marginLeft: 4 },
   maxRepsRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingVertical: 8 },
-  maxRepsText: { fontSize: 12, color: '#888' },
+  maxRepsText: { fontSize: 12, color: colors.textTertiary },
   addSetButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 12, marginTop: 4 },
-  addSetText: { fontSize: 14, color: '#888', marginLeft: 4 },
+  addSetText: { fontSize: 14, color: colors.textTertiary, marginLeft: 4 },
   completeButton: { backgroundColor: '#4CAF50', paddingVertical: 16, borderRadius: 8, alignItems: 'center', marginTop: 16 },
-  completeButtonText: { color: 'white', fontSize: 16, fontWeight: 'bold' },
+  completeButtonText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   addExerciseButton: { flexDirection: 'row', backgroundColor: '#E53935', marginHorizontal: 16, marginVertical: 16, paddingVertical: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  addExerciseText: { color: 'white', fontSize: 16, fontWeight: '500', marginLeft: 8 },
+  addExerciseText: { color: '#fff', fontSize: 16, fontWeight: '500', marginLeft: 8 },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
@@ -661,7 +666,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalContent: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 12,
     padding: 20,
     width: '85%',
@@ -676,23 +681,23 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 20,
     textAlign: 'center',
-    color: 'white',
+    color: colors.text,
   },
   modalInput: {
     borderWidth: 1,
-    borderColor: '#444',
+    borderColor: colors.borderLight,
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
-    color: 'white',
-    backgroundColor: '#2a2a2a',
+    color: colors.text,
+    backgroundColor: colors.surfaceTertiary,
   },
   muscleTypeContainer: {
     marginBottom: 20,
   },
   muscleTypeLabel: {
     fontSize: 14,
-    color: '#bbb',
+    color: colors.textSecondary,
     marginBottom: 8,
   },
   muscleTypeButtons: {
@@ -705,7 +710,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#444',
+    borderColor: colors.borderLight,
     marginHorizontal: 4,
   },
   muscleTypeButtonActive: {
@@ -713,11 +718,11 @@ const styles = StyleSheet.create({
     borderColor: '#E53935',
   },
   muscleTypeButtonText: {
-    color: '#bbb',
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   muscleTypeButtonTextActive: {
-    color: 'white',
+    color: '#fff',
   },
   modalButtons: {
     flexDirection: 'row',
@@ -730,18 +735,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelButton: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: colors.surfaceSecondary,
     marginRight: 8,
   },
   cancelButtonText: {
-    color: '#bbb',
+    color: colors.textSecondary,
   },
   saveButton: {
     backgroundColor: '#E53935',
     marginLeft: 8,
   },
   saveButtonText: {
-    color: 'white',
+    color: '#fff',
     fontWeight: '500',
   },
   popupOverlay: {
@@ -752,7 +757,7 @@ const styles = StyleSheet.create({
   },
   popupContent: {
     width: width * 0.85,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 12,
     overflow: 'hidden',
   },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getRecommendedExercises } from './diets/data/exerciseData';
 
+import { useTheme } from '../theme/ThemeContext';
 export default function MonthlyWorkoutPlan({ navigation, route }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { workoutSplit, includeCardio, cardioType } = route.params;
   const [currentDate, setCurrentDate] = useState(new Date());
   const [weekDays, setWeekDays] = useState([]);
@@ -32,25 +35,25 @@ export default function MonthlyWorkoutPlan({ navigation, route }) {
         { day: 'Thursday', type: 'Push', color: '#E53935', icon: 'body' },
         { day: 'Friday', type: 'Pull', color: '#44bd32', icon: 'fitness' },
         { day: 'Saturday', type: 'Legs', color: '#0097e6', icon: 'body-outline' },
-        { day: 'Sunday', type: 'Rest', color: '#666', icon: 'bed' },
+        { day: 'Sunday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
       ],
       upper_lower: [
         { day: 'Monday', type: 'Upper', color: '#E53935', icon: 'body' },
         { day: 'Tuesday', type: 'Lower', color: '#44bd32', icon: 'fitness' },
-        { day: 'Wednesday', type: 'Rest', color: '#666', icon: 'bed' },
+        { day: 'Wednesday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
         { day: 'Thursday', type: 'Upper', color: '#E53935', icon: 'body' },
         { day: 'Friday', type: 'Lower', color: '#44bd32', icon: 'fitness' },
-        { day: 'Saturday', type: 'Rest', color: '#666', icon: 'bed' },
-        { day: 'Sunday', type: 'Rest', color: '#666', icon: 'bed' },
+        { day: 'Saturday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
+        { day: 'Sunday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
       ],
       full_body: [
         { day: 'Monday', type: 'Full Body', color: '#E53935', icon: 'body' },
-        { day: 'Tuesday', type: 'Rest', color: '#666', icon: 'bed' },
+        { day: 'Tuesday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
         { day: 'Wednesday', type: 'Full Body', color: '#44bd32', icon: 'fitness' },
-        { day: 'Thursday', type: 'Rest', color: '#666', icon: 'bed' },
+        { day: 'Thursday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
         { day: 'Friday', type: 'Full Body', color: '#0097e6', icon: 'body-outline' },
-        { day: 'Saturday', type: 'Rest', color: '#666', icon: 'bed' },
-        { day: 'Sunday', type: 'Rest', color: '#666', icon: 'bed' },
+        { day: 'Saturday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
+        { day: 'Sunday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
       ],
       bro_split: [
         { day: 'Monday', type: 'Chest', color: '#E53935', icon: 'body' },
@@ -58,8 +61,8 @@ export default function MonthlyWorkoutPlan({ navigation, route }) {
         { day: 'Wednesday', type: 'Shoulders', color: '#0097e6', icon: 'body-outline' },
         { day: 'Thursday', type: 'Arms', color: '#8e44ad', icon: 'barbell' },
         { day: 'Friday', type: 'Legs', color: '#f39c12', icon: 'fitness' },
-        { day: 'Saturday', type: 'Rest', color: '#666', icon: 'bed' },
-        { day: 'Sunday', type: 'Rest', color: '#666', icon: 'bed' },
+        { day: 'Saturday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
+        { day: 'Sunday', type: 'Rest', color: colors.textSecondary, icon: 'bed' },
       ],
     };
     const schedule = workoutSchedules[workoutSplit];
@@ -186,7 +189,7 @@ export default function MonthlyWorkoutPlan({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'left', 'right']}>
-      <StatusBar barStyle="light-content" backgroundColor="#000" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
       
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header */}
@@ -228,12 +231,12 @@ export default function MonthlyWorkoutPlan({ navigation, route }) {
               
               <View style={styles.workoutStats}>
                 <View style={styles.statItem}>
-                  <Ionicons name="barbell" size={16} color="#bbb" />
+                  <Ionicons name="barbell" size={16} color={colors.textTertiary} />
                   <Text style={styles.statText}>{currentWorkout.exercises.length} exercises</Text>
                 </View>
                 {currentWorkout.cardio && (
                   <View style={styles.statItem}>
-                    <Ionicons name="heart" size={16} color="#bbb" />
+                    <Ionicons name="heart" size={16} color={colors.textTertiary} />
                     <Text style={styles.statText}>{currentWorkout.cardio.duration}</Text>
                   </View>
                 )}
@@ -246,7 +249,7 @@ export default function MonthlyWorkoutPlan({ navigation, route }) {
             </View>
           ) : (
             <View style={styles.restDayContainer}>
-              <Ionicons name="bed" size={48} color="#777" />
+              <Ionicons name="bed" size={48} color={colors.textSecondary} />
               <Text style={styles.restDayTitle}>Rest Day</Text>
               <Text style={styles.restDayText}>Take it easy and recover today!</Text>
             </View>
@@ -261,12 +264,12 @@ export default function MonthlyWorkoutPlan({ navigation, route }) {
           
           <View style={styles.splitInfo}>
             <View style={styles.splitItem}>
-              <Ionicons name="calendar" size={20} color="#fff" />
+              <Ionicons name="calendar" size={20} color={colors.text} />
               <Text style={styles.splitText}>{workoutSplit.replace('_', ' ').toUpperCase()}</Text>
             </View>
             {includeCardio && (
               <View style={styles.splitItem}>
-                <Ionicons name="heart" size={20} color="#fff" />
+                <Ionicons name="heart" size={20} color={colors.text} />
                 <Text style={styles.splitText}>{cardioType.toUpperCase()} CARDIO</Text>
               </View>
             )}
@@ -280,25 +283,25 @@ export default function MonthlyWorkoutPlan({ navigation, route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: colors.background,
   },
   header: {
     padding: 20,
-    backgroundColor: '#000',
+    backgroundColor: colors.background,
     marginBottom: 10,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1a1a1a',
+    color: colors.text,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
     lineHeight: 22,
   },
   weekTabsContainer: {
@@ -306,7 +309,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   dayTab: {
-    backgroundColor: '#111',
+    backgroundColor: colors.surface,
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
@@ -316,14 +319,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#E53935',
   },
   dayTabText: {
-    color: '#bbb',
+    color: colors.textTertiary,
     fontWeight: '600',
   },
   dayTabTextActive: {
     color: '#fff',
   },
   todayCard: {
-    backgroundColor: '#111',
+    backgroundColor: colors.surface,
     margin: 16,
     borderRadius: 16,
     padding: 20,
@@ -334,12 +337,12 @@ const styles = StyleSheet.create({
   todayTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
     marginBottom: 4,
   },
   todayDate: {
     fontSize: 14,
-    color: '#bbb',
+    color: colors.textTertiary,
   },
   workoutInfo: {
     alignItems: 'center',
@@ -358,7 +361,7 @@ const styles = StyleSheet.create({
   workoutType: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
   },
   workoutStats: {
     flexDirection: 'row',
@@ -371,7 +374,7 @@ const styles = StyleSheet.create({
   },
   statText: {
     fontSize: 14,
-    color: '#bbb',
+    color: colors.textTertiary,
     marginLeft: 4,
   },
   startWorkoutButton: {
@@ -395,17 +398,17 @@ const styles = StyleSheet.create({
   restDayTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#bbb',
+    color: colors.textTertiary,
     marginTop: 12,
     marginBottom: 4,
   },
   restDayText: {
     fontSize: 14,
-    color: '#888',
+    color: colors.textTertiary,
     textAlign: 'center',
   },
   sectionContainer: {
-    backgroundColor: '#111',
+    backgroundColor: colors.surface,
     margin: 16,
     borderRadius: 16,
     padding: 20,
@@ -413,12 +416,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
     marginBottom: 8,
   },
   sectionSubtitle: {
     fontSize: 14,
-    color: '#bbb',
+    color: colors.textTertiary,
     marginBottom: 20,
   },
   calendarContainer: {
@@ -436,10 +439,10 @@ const styles = StyleSheet.create({
   calendarDay: {
     width: '100%',
     height: '100%',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: '#e0e0e0',
+    borderColor: colors.border,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 2,
@@ -461,7 +464,7 @@ const styles = StyleSheet.create({
   dayNumber: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#1a1a1a',
+    color: colors.text,
     marginBottom: 2,
   },
   todayText: {
@@ -472,7 +475,7 @@ const styles = StyleSheet.create({
   },
   dayType: {
     fontSize: 8,
-    color: '#666',
+    color: colors.textSecondary,
     textAlign: 'center',
     marginTop: 2,
     fontWeight: '500',
@@ -488,11 +491,11 @@ const styles = StyleSheet.create({
   splitText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: colors.text,
     marginLeft: 8,
   },
   exerciseCard: {
-    backgroundColor: '#0f0f0f',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 8,
     padding: 12,
     marginBottom: 8,
@@ -506,7 +509,7 @@ const styles = StyleSheet.create({
   exerciseName: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#fff',
+    color: colors.text,
   },
   difficultyBadge: {
     paddingHorizontal: 8,
@@ -525,7 +528,7 @@ const styles = StyleSheet.create({
   },
   exerciseDetail: {
     fontSize: 12,
-    color: '#bbb',
+    color: colors.textTertiary,
   },
   // calendar styles removed in black UI redesign
 }); 

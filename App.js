@@ -31,6 +31,7 @@ import VegetarianDiet from './src/screen/diets/VegetarianDiet';
 import BodyMeasurementScreen from './src/screen/BodyMeasurementScreen';
 import AchievementsPage from './src/screen/AchievementsPage';
 import SettingsPage from './src/screen/SettingsPage';
+import ProgramPlayer from './src/screen/workouts/ProgramPlayer';
 import { initAuth } from './src/api/auth';
 
 const Stack = createNativeStackNavigator();
@@ -84,6 +85,7 @@ function ThemedApp() {
         <Stack.Screen name="BodyMeasurementsScreen" component={BodyMeasurementScreen} />
         <Stack.Screen name="AchievementsPage" component={AchievementsPage} />
         <Stack.Screen name="SettingsPage" component={SettingsPage} />
+        <Stack.Screen name="ProgramPlayer" component={ProgramPlayer} options={{ gestureEnabled: false, animation: 'slide_from_bottom' }} />
 
         
       </Stack.Navigator>

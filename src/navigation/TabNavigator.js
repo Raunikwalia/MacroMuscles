@@ -21,6 +21,7 @@ import WorkoutMain from '../screen/WorkoutMain';
 import WorkoutPreferences from '../screen/WorkoutPreferences';
 import MonthlyWorkoutPlan from '../screen/MonthlyWorkoutPlan';
 import DailyWorkout from '../screen/DailyWorkout';
+import ProgramDetail from '../screen/workouts/ProgramDetail';
 import BodyMeasurementScreen from '../screen/BodyMeasurementScreen';
 
 
@@ -34,6 +35,7 @@ function WorkoutStackScreen() {
       <WorkoutStack.Screen name="WorkoutPreferences" component={WorkoutPreferences} />
       <WorkoutStack.Screen name="MonthlyWorkoutPlan" component={MonthlyWorkoutPlan} />
       <WorkoutStack.Screen name="DailyWorkout" component={DailyWorkout} />
+      <WorkoutStack.Screen name="ProgramDetail" component={ProgramDetail} />
     </WorkoutStack.Navigator>
   );
 }

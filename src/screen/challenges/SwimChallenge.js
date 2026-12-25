@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { saveChallengeProgress, getChallengeProgress } from '../../api/challenges';
 import { getCurrentUserId } from '../../api/auth';
 
+import { useTheme } from '../../theme/ThemeContext';
 const { width } = Dimensions.get('window');
 
 function formatTime(ms) {
@@ -28,6 +29,8 @@ function formatTime(ms) {
 const CHALLENGE_NAME = 'Swim Challenge';
 
 export default function SwimChallenge({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [timer, setTimer] = useState(0); // elapsed milliseconds
   const [isRunning, setIsRunning] = useState(false);
   const [history, setHistory] = useState([]);
@@ -96,10 +99,10 @@ export default function SwimChallenge({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surfaceSecondary} />
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="white" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Swim Challenge</Text>
         <View style={{ width: 32 }} />
@@ -158,10 +161,10 @@ export default function SwimChallenge({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: colors.surface,
   },
   header: {
     flexDirection: 'row',
@@ -169,9 +172,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: colors.surfaceSecondary,
     borderBottomWidth: 1,
-    borderBottomColor: '#333',
+    borderBottomColor: colors.border,
   },
   backButton: {
     padding: 8,
@@ -179,13 +182,13 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: 'white',
+    color: colors.text,
   },
   scrollView: {
     flex: 1,
   },
   challengeCard: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 16,
     margin: 16,
     padding: 24,
@@ -197,7 +200,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   challengeTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 20,
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#bbb',
   },
   actionButtonDisabled: {
-    backgroundColor: '#333',
+    backgroundColor: colors.surfaceTertiary,
     opacity: 0.7,
   },
   actionButtonText: {
@@ -256,13 +259,13 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   historyTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 12,
   },
   noHistoryText: {
-    color: '#bbb',
+    color: colors.textSecondary,
     fontSize: 14,
     textAlign: 'center',
     marginVertical: 16,
@@ -273,13 +276,13 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   historyText: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 16,
     fontWeight: 'bold',
     marginRight: 12,
   },
   historyDate: {
-    color: '#bbb',
+    color: colors.textSecondary,
     fontSize: 12,
   },
 });

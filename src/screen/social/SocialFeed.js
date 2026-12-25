@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -18,7 +18,10 @@ import { getSocialFeed, likeWorkout, unlikeWorkout, commentOnWorkout } from '../
 import { getCurrentUserId } from '../../api/auth';
 import ContentActionsSheet from '../../components/ContentActionsSheet';
 
+import { useTheme } from '../../theme/ThemeContext';
 export default function SocialFeed({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [userId, setUserId] = useState(null);
   const [feed, setFeed] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -171,7 +174,7 @@ export default function SocialFeed({ navigation }) {
               isOwn: item.is_own || String(item.user_id) === String(userId)
             })}
           >
-            <Ionicons name="ellipsis-horizontal" size={20} color="#666" />
+            <Ionicons name="ellipsis-horizontal" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
         
@@ -205,15 +208,15 @@ export default function SocialFeed({ navigation }) {
             
             <View style={styles.workoutStats}>
               <View style={styles.statItem}>
-                <Ionicons name="time-outline" size={16} color="#666" />
+                <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
                 <Text style={styles.statText}>{item.duration} min</Text>
               </View>
               <View style={styles.statItem}>
-                <Ionicons name="flame-outline" size={16} color="#666" />
+                <Ionicons name="flame-outline" size={16} color={colors.textSecondary} />
                 <Text style={styles.statText}>{item.calories_burned} cal</Text>
               </View>
               <View style={styles.statItem}>
-                <Ionicons name="trophy-outline" size={16} color="#666" />
+                <Ionicons name="trophy-outline" size={16} color={colors.textSecondary} />
                 <Text style={styles.statText}>Completed</Text>
               </View>
             </View>
@@ -246,7 +249,7 @@ export default function SocialFeed({ navigation }) {
               }
             }}
           >
-            <Ionicons name="chatbubble-outline" size={22} color="#666" />
+            <Ionicons name="chatbubble-outline" size={22} color={colors.textSecondary} />
             <Text style={styles.actionText}>{item.comments_count || 0}</Text>
           </TouchableOpacity>
           
@@ -254,7 +257,7 @@ export default function SocialFeed({ navigation }) {
             style={styles.actionButton}
             onPress={() => viewComments(item)}
           >
-            <Ionicons name="chatbubbles-outline" size={22} color="#666" />
+            <Ionicons name="chatbubbles-outline" size={22} color={colors.textSecondary} />
             <Text style={styles.actionText}>View</Text>
           </TouchableOpacity>
         </View>
@@ -325,7 +328,7 @@ export default function SocialFeed({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surface} />
       <View style={styles.contentContainer}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Social Feed</Text>
@@ -350,7 +353,7 @@ export default function SocialFeed({ navigation }) {
         }
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
-            <Ionicons name="people-outline" size={64} color="#666" />
+            <Ionicons name="people-outline" size={64} color={colors.textSecondary} />
             <Text style={styles.emptyText}>No posts to show</Text>
             <Text style={styles.emptySubtext}>
               Connect with friends or share your workouts to see posts here
@@ -378,29 +381,29 @@ export default function SocialFeed({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   contentContainer: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     paddingHorizontal: 15,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   friendsButton: {
     padding: 8,
@@ -409,17 +412,17 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   loadingSubtext: {
     marginTop: 8,
     fontSize: 14,
-    color: '#999',
+    color: colors.textTertiary,
     textAlign: 'center',
   },
   retryButton: {
@@ -438,7 +441,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   postCard: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     marginHorizontal: 15,
     marginBottom: 15,
@@ -485,12 +488,12 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
     marginBottom: 2,
   },
   postDate: {
     fontSize: 12,
-    color: '#999',
+    color: colors.textTertiary,
   },
   moreButton: {
     padding: 8,
@@ -500,7 +503,7 @@ const styles = StyleSheet.create({
   },
   caption: {
     fontSize: 16,
-    color: '#333',
+    color: colors.text,
     marginBottom: 12,
     lineHeight: 22,
   },
@@ -515,7 +518,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   workoutCard: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 12,
     padding: 16,
     borderLeftWidth: 4,
@@ -534,7 +537,7 @@ const styles = StyleSheet.create({
   workoutType: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
     marginLeft: 8,
   },
   workoutBadge: {
@@ -561,14 +564,14 @@ const styles = StyleSheet.create({
   statText: {
     marginLeft: 6,
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   postActions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: colors.border,
     paddingTop: 12,
     paddingHorizontal: 8,
   },
@@ -582,12 +585,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   likedButton: {
-    backgroundColor: '#ffe6f0',
+    backgroundColor: 'rgba(233,30,99,0.14)',
   },
   actionText: {
     marginLeft: 6,
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     fontWeight: '500',
   },
   likedText: {
@@ -599,13 +602,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     marginTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: colors.border,
     paddingTop: 12,
     paddingHorizontal: 4,
   },
   input: {
     flex: 1,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -624,7 +627,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   disabledSendButton: {
-    backgroundColor: '#ccc',
+    backgroundColor: colors.surfaceTertiary,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -634,12 +637,12 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 10,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#999',
+    color: colors.textTertiary,
     textAlign: 'center',
     marginTop: 5,
   },

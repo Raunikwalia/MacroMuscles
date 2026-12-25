@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -16,6 +16,7 @@ import { getCurrentUserId } from '../../api/auth';
 import { getUserProfile, getUserWorkouts, followUser, unfollowUser } from '../../api/social';
 import ContentActionsSheet from '../../components/ContentActionsSheet';
 
+import { useTheme } from '../../theme/ThemeContext';
 // Button label and style for each friendship state
 const RELATIONSHIP_BUTTON = {
   none: { label: 'Add Friend', active: false },
@@ -25,6 +26,8 @@ const RELATIONSHIP_BUTTON = {
 };
 
 export default function UserProfile({ route, navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { userId: profileUserId } = route.params;
   const [currentUserId, setCurrentUserId] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
@@ -121,11 +124,11 @@ export default function UserProfile({ route, navigation }) {
       </View>
       <View style={styles.workoutStats}>
         <View style={styles.workoutStatItem}>
-          <Ionicons name="time-outline" size={16} color="#666" />
+          <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
           <Text style={styles.statText}>{item.duration || 0} min</Text>
         </View>
         <View style={styles.workoutStatItem}>
-          <Ionicons name="flame-outline" size={16} color="#666" />
+          <Ionicons name="flame-outline" size={16} color={colors.textSecondary} />
           <Text style={styles.statText}>{item.calories_burned || item.calories || 0} cal</Text>
         </View>
       </View>
@@ -158,11 +161,11 @@ export default function UserProfile({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surface} />
       
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Profile</Text>
         {!isSelf ? (
@@ -171,7 +174,7 @@ export default function UserProfile({ route, navigation }) {
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             onPress={() => setActionTarget({ type: 'user', id: profileUserId, userId: profileUserId, userName: userProfile?.name })}
           >
-            <Ionicons name="ellipsis-horizontal" size={24} color="#333" />
+            <Ionicons name="ellipsis-horizontal" size={24} color={colors.text} />
           </TouchableOpacity>
         ) : (
           <View style={{ width: 24 }} />
@@ -249,7 +252,7 @@ export default function UserProfile({ route, navigation }) {
             keyExtractor={item => (item.id || item._id || Math.random()).toString()}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
-                <Ionicons name="fitness-outline" size={64} color="#ccc" />
+                <Ionicons name="fitness-outline" size={64} color={colors.textTertiary} />
                 <Text style={styles.emptyText}>
                   {isSelf || relationship === 'friends'
                     ? 'No workouts yet'
@@ -267,7 +270,7 @@ export default function UserProfile({ route, navigation }) {
             keyExtractor={item => (item.id || item._id || Math.random()).toString()}
             ListEmptyComponent={
               <View style={styles.emptyContainer}>
-                <Ionicons name="trophy-outline" size={64} color="#ccc" />
+                <Ionicons name="trophy-outline" size={64} color={colors.textTertiary} />
                 <Text style={styles.emptyText}>No achievements yet</Text>
               </View>
             }
@@ -284,21 +287,21 @@ export default function UserProfile({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   header: {
     flexDirection: 'row',
@@ -307,12 +310,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   content: {
     flex: 1,
@@ -320,7 +323,7 @@ const styles = StyleSheet.create({
   profileHeader: {
     alignItems: 'center',
     padding: 20,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   avatarContainer: {
     alignItems: 'center',
@@ -352,7 +355,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   followingButton: {
-    backgroundColor: '#f0f2f5',
+    backgroundColor: colors.surfaceSecondary,
     borderWidth: 1,
     borderColor: '#E53935',
   },
@@ -367,12 +370,12 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
     marginBottom: 5,
   },
   userBio: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: 20,
     lineHeight: 22,
@@ -388,18 +391,18 @@ const styles = StyleSheet.create({
   statNumber: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   statLabel: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 2,
   },
   tabContainer: {
     flexDirection: 'row',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
   },
   tab: {
     flex: 1,
@@ -412,14 +415,14 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   activeTabText: {
     color: '#E53935',
     fontWeight: 'bold',
   },
   workoutItem: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 12,
     padding: 15,
     marginHorizontal: 15,
@@ -434,11 +437,11 @@ const styles = StyleSheet.create({
   workoutType: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   workoutDate: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
   },
   workoutStats: {
     flexDirection: 'row',
@@ -451,11 +454,11 @@ const styles = StyleSheet.create({
   statText: {
     marginLeft: 5,
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
   },
   achievementItem: {
     flexDirection: 'row',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 12,
     padding: 15,
     marginHorizontal: 15,
@@ -466,7 +469,7 @@ const styles = StyleSheet.create({
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 15,
@@ -477,17 +480,17 @@ const styles = StyleSheet.create({
   achievementTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
     marginBottom: 4,
   },
   achievementDescription: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     marginBottom: 4,
   },
   achievementDate: {
     fontSize: 12,
-    color: '#999',
+    color: colors.textTertiary,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -496,7 +499,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 10,
   },
 });

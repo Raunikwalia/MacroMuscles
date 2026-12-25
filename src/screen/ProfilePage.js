@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -85,6 +85,7 @@ function summarizeHistory(history, stats) {
 
 export default function ProfilePage({ route }) {
   const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const navigation = useNavigation();
   const [userId, setUserId] = useState(null);
   const [isViewingFriend, setIsViewingFriend] = useState(false);
@@ -687,10 +688,10 @@ export default function ProfilePage({ route }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
@@ -699,10 +700,10 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   profileHeader: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     paddingVertical: 20,
     alignItems: 'center',
     position: 'relative',
@@ -746,7 +747,7 @@ const styles = StyleSheet.create({
   levelBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff3cd',
+    backgroundColor: 'rgba(243,156,18,0.15)',
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 15,
@@ -761,7 +762,7 @@ const styles = StyleSheet.create({
   quickActions: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     marginHorizontal: 15,
     marginTop: 10,
     borderRadius: 12,
@@ -777,7 +778,7 @@ const styles = StyleSheet.create({
   },
   quickActionText: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 5,
   },
   progressOverview: {
@@ -804,7 +805,7 @@ const styles = StyleSheet.create({
   },
   progressLabel: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   measurementGrid: {
@@ -813,7 +814,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
   },
   measurementCard: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 12,
     padding: 15,
     alignItems: 'center',
@@ -822,18 +823,18 @@ const styles = StyleSheet.create({
   measurementValue: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   measurementUnit: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: -5,
   },
   measurementLabel: {
     fontSize: 14,
     fontWeight: '600',
     marginTop: 5,
-    color: '#333',
+    color: colors.text,
   },
   measurementChange: {
     fontSize: 11,
@@ -858,7 +859,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.borderLight,
   },
   activityIcon: {
     width: 32,
@@ -874,11 +875,11 @@ const styles = StyleSheet.create({
   activityTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#333',
+    color: colors.text,
   },
   activityTime: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 2,
   },
   activityCalories: {
@@ -896,14 +897,14 @@ const styles = StyleSheet.create({
   },
   dayLabel: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     marginBottom: 8,
   },
   dayCircle: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: colors.surfaceSecondary,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -939,7 +940,7 @@ const styles = StyleSheet.create({
   badgeName: {
     fontSize: 10,
     textAlign: 'center',
-    color: '#666',
+    color: colors.textSecondary,
   },
   viewAllText: {
     fontSize: 14,
@@ -952,13 +953,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 5,
     borderRadius: 15,
-    backgroundColor: '#f0f0f0',
+    backgroundColor: colors.surfaceSecondary,
   },
   editButtonText: {
     fontSize: 14,
   },
   section: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     marginTop: 20,
     paddingVertical: 15,
     borderRadius: 10,
@@ -996,7 +997,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 5,
   },
   exerciseRow: {
@@ -1005,7 +1006,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: colors.borderLight,
   },
   weightBadge: {
     width: 60,
@@ -1035,7 +1036,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     fontSize: 24,
-    color: '#ddd',
+    color: colors.textTertiary,
     marginRight: 10,
   },
   viewMoreButton: {
@@ -1044,11 +1045,11 @@ const styles = StyleSheet.create({
   },
   viewMoreText: {
     fontSize: 14,
-    color: '#555',
+    color: colors.textSecondary,
   },
   noDataText: {
     textAlign: 'center',
-    color: '#666',
+    color: colors.textSecondary,
     fontSize: 14,
     marginVertical: 20,
     paddingHorizontal: 20,
@@ -1060,7 +1061,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalContent: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 12,
     padding: 20,
     width: '85%',
@@ -1078,7 +1079,7 @@ const styles = StyleSheet.create({
   },
   modalInput: {
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: colors.border,
     borderRadius: 8,
     padding: 12,
     marginBottom: 16,
@@ -1095,11 +1096,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelButton: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: colors.surfaceSecondary,
     marginRight: 8,
   },
   cancelButtonText: {
-    color: '#666',
+    color: colors.textSecondary,
   },
   saveButton: {
     backgroundColor: '#0097e6',

@@ -1,4 +1,4 @@
-  import React, { useState, useRef, useEffect } from 'react';
+  import React, { useState, useRef, useEffect, useMemo } from 'react';
   import {
     View,
     Text,
@@ -16,6 +16,7 @@
   import { saveChallengeProgress, getChallengeProgress } from '../../api/challenges';
   import { getCurrentUserId } from '../../api/auth';
           
+import { useTheme } from '../../theme/ThemeContext';
   const { width } = Dimensions.get('window');
 
   function formatTime(seconds) {
@@ -26,6 +27,8 @@
   }
 
   export default function CyclingChallenge({ navigation }) {
+    const { colors } = useTheme();
+    const styles = useMemo(() => makeStyles(colors), [colors]);
     const [timer, setTimer] = useState(0);
     const [isRunning, setIsRunning] = useState(false);
     const [distance, setDistance] = useState('0.0');
@@ -139,10 +142,10 @@
 
     return (
       <SafeAreaView style={styles.container}>
-        <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
+        <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surfaceSecondary} />
         <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={24} color="white" />
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Cycling Challenge</Text>
           <View style={{ width: 32 }} />
@@ -166,7 +169,7 @@
                   keyboardType="numeric"
                   editable={isRunning}
                   placeholder="0.0"
-                  placeholderTextColor="#888"
+                  placeholderTextColor={colors.inputPlaceholder}
                 />
               </View>
               
@@ -218,15 +221,15 @@
                   </View>
                   <View style={styles.historyDetails}>
                     <View style={styles.historyDetail}>
-                      <Ionicons name="time-outline" size={16} color="#bbb" />
+                      <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
                       <Text style={styles.historyDetailText}>{formatTime(entry.time)}</Text>
                     </View>
                     <View style={styles.historyDetail}>
-                      <Ionicons name="map-outline" size={16} color="#bbb" />
+                      <Ionicons name="map-outline" size={16} color={colors.textSecondary} />
                       <Text style={styles.historyDetailText}>{entry.distance} km</Text>
                     </View>
                     <View style={styles.historyDetail}>
-                      <Ionicons name="speedometer-outline" size={16} color="#bbb" />
+                      <Ionicons name="speedometer-outline" size={16} color={colors.textSecondary} />
                       <Text style={styles.historyDetailText}>{entry.speed} km/h</Text>
                     </View>
                   </View>
@@ -240,10 +243,10 @@
     );
   }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
+    backgroundColor: colors.surface,
   },
   header: {
     flexDirection: 'row',
@@ -251,9 +254,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 16,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: colors.surfaceSecondary,
     borderBottomWidth: 1,
-    borderBottomColor: '#333',
+    borderBottomColor: colors.border,
   },
   backButton: {
     padding: 8,
@@ -261,13 +264,13 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: 'white',
+    color: colors.text,
   },
   scrollView: {
     flex: 1,
   },
   challengeCard: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 16,
     margin: 16,
     padding: 24,
@@ -279,7 +282,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   challengeTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: 20,
@@ -315,17 +318,17 @@ const styles = StyleSheet.create({
     marginHorizontal: 5,
   },
   statLabel: {
-    color: '#bbb',
+    color: colors.textSecondary,
     fontSize: 14,
     marginBottom: 5,
   },
   statValue: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 24,
     fontWeight: 'bold',
   },
   statInput: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 24,
     fontWeight: 'bold',
     textAlign: 'center',
@@ -352,7 +355,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#bbb',
   },
   actionButtonDisabled: {
-    backgroundColor: '#333',
+    backgroundColor: colors.surfaceTertiary,
     opacity: 0.7,
   },
   actionButtonText: {
@@ -369,19 +372,19 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   historyTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 12,
   },
   noHistoryText: {
-    color: '#bbb',
+    color: colors.textSecondary,
     fontSize: 14,
     textAlign: 'center',
     marginVertical: 16,
   },
   historyItem: {
-    backgroundColor: '#1e1e1e',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 8,
     padding: 12,
     marginBottom: 10,
@@ -392,7 +395,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   historyDate: {
-    color: '#bbb',
+    color: colors.textSecondary,
     fontSize: 12,
   },
   historyDetails: {
@@ -404,7 +407,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   historyDetailText: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 14,
     marginLeft: 5,
   },

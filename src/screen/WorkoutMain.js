@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -14,15 +14,39 @@ import { Ionicons } from '@expo/vector-icons';
 import { getCurrentUserId } from '../api/auth';
 import { getUserProfile } from '../api/profile';
 import { getWorkoutHistory } from '../api/workouts';
+import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
+import { PROGRAMS, PROGRAM_CATEGORIES, programStats } from '../data/programs';
+import { MUSCLE_LABELS } from '../components/muscleMapPaths';
+import { localDay } from '../api/profile';
 
 export default function WorkoutMain({ navigation }) {
   const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [loading, setLoading] = useState(true);
   const [introSeen, setIntroSeen] = useState(null); // null=loading, true/false after check
   const [userProfile, setUserProfile] = useState(null);
   const [userId, setUserId] = useState(null);
   const [history, setHistory] = useState([]);
+  const [category, setCategory] = useState('all');
+
+  // Refresh recent workouts when coming back (e.g. after finishing a guided workout)
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId) return;
+      getWorkoutHistory(userId).then((recent) => setHistory(recent || [])).catch(() => {});
+    }, [userId])
+  );
+
+  const programs = useMemo(
+    () => PROGRAMS.filter((p) => category === 'all' || p.category === category)
+      .map((p) => ({ ...p, stats: programStats(p) })),
+    [category]
+  );
+  const doneToday = useMemo(() => {
+    const today = localDay();
+    return new Set(history.filter((h) => h.completed_at && localDay(new Date(h.completed_at)) === today).map((h) => h.workout_type));
+  }, [history]);
 
   useEffect(() => {
     bootstrap();
@@ -104,7 +128,7 @@ export default function WorkoutMain({ navigation }) {
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
         <View>
           <TouchableOpacity onPress={() => navigation.navigate('SettingsPage')}>
-            <Ionicons name="settings" size={24} color="#000" />
+            <Ionicons name="settings" size={24} color={colors.text} />
           </TouchableOpacity>
           <StatusBar barStyle={colors.statusBar} backgroundColor={colors.background} />
           <View style={styles.loadingContainer}>
@@ -198,6 +222,56 @@ export default function WorkoutMain({ navigation }) {
           )}
         </View>
 
+        {/* Guided workouts */}
+        <View style={styles.exploreHeader}>
+          <Text style={[styles.exploreTitle, { color: colors.text }]}>Explore workouts</Text>
+          <Text style={[styles.exploreSubtitle, { color: colors.textSecondary }]}>
+            Guided follow-along sessions. They count toward your streak and body map.
+          </Text>
+        </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          {PROGRAM_CATEGORIES.map((c) => {
+            const active = c.id === category;
+            return (
+              <TouchableOpacity
+                key={c.id}
+                onPress={() => setCategory(c.id)}
+                style={[styles.chip, { backgroundColor: active ? colors.text : colors.surface }]}
+              >
+                <Text style={[styles.chipText, { color: active ? colors.textInverse : colors.text }]}>{c.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+        <View style={[styles.programList, { backgroundColor: colors.surface }]}>
+          {programs.map((p, i) => (
+            <TouchableOpacity
+              key={p.id}
+              style={[styles.programRow, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+              onPress={() => navigation.navigate('ProgramDetail', { programId: p.id })}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.programIcon, { backgroundColor: p.color + '22' }]}>
+                <Ionicons name={p.icon} size={26} color={p.color} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.programTitle, { color: colors.text }]}>{p.title}</Text>
+                <Text style={[styles.programMeta, { color: colors.textSecondary }]}>
+                  {p.stats.minutes} min · {p.stats.exerciseCount} moves · {p.level}
+                </Text>
+                <Text style={[styles.programMuscles, { color: colors.textTertiary }]} numberOfLines={1}>
+                  {p.stats.muscles.slice(0, 4).map((m) => MUSCLE_LABELS[m]).join(' · ')}
+                </Text>
+              </View>
+              {doneToday.has(p.title) ? (
+                <Ionicons name="checkmark-circle" size={22} color={colors.success} />
+              ) : (
+                <Ionicons name="chevron-forward" size={20} color={colors.textTertiary} />
+              )}
+            </TouchableOpacity>
+          ))}
+        </View>
+
         {/* Recent workouts */}
         <View style={[styles.sectionContainer, { backgroundColor: colors.surface }]}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Workouts</Text>
@@ -222,10 +296,22 @@ export default function WorkoutMain({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
+  exploreHeader: { paddingHorizontal: 4, marginTop: 8 },
+  exploreTitle: { fontSize: 22, fontWeight: '800' },
+  exploreSubtitle: { fontSize: 14, marginTop: 4, lineHeight: 19 },
+  chipRow: { paddingHorizontal: 2, gap: 8, paddingVertical: 14 },
+  chip: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  chipText: { fontWeight: '700', fontSize: 13 },
+  programList: { borderRadius: 20, paddingHorizontal: 14, marginBottom: 20 },
+  programRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  programIcon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  programTitle: { fontSize: 16, fontWeight: '700' },
+  programMeta: { fontSize: 13, marginTop: 3 },
+  programMuscles: { fontSize: 12, marginTop: 3, fontWeight: '600' },
   container: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
@@ -235,29 +321,29 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: '#666',
+    color: colors.textTertiary,
   },
   header: {
     padding: 20,
-    backgroundColor: '#000',
+    backgroundColor: colors.background,
     marginBottom: 10,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
     marginBottom: 8,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: '#aaa',
+    color: colors.textSecondary,
     lineHeight: 22,
   },
   contentContainer: {
     padding: 16,
   },
   infoCard: {
-    backgroundColor: '#111',
+    backgroundColor: colors.surface,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
@@ -266,14 +352,14 @@ const styles = StyleSheet.create({
   infoTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
     marginTop: 16,
     marginBottom: 8,
     textAlign: 'center',
   },
   infoText: {
     fontSize: 14,
-    color: '#aaa',
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 24,
@@ -293,7 +379,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   sectionContainer: {
-    backgroundColor: '#111',
+    backgroundColor: colors.surface,
     borderRadius: 16,
     padding: 20,
     marginBottom: 16,
@@ -301,7 +387,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
     marginBottom: 16,
   },
   featuresList: {
@@ -313,14 +399,14 @@ const styles = StyleSheet.create({
   },
   featureText: {
     fontSize: 14,
-    color: '#aaa',
+    color: colors.textSecondary,
     marginLeft: 12,
   },
 
   // Intro specific styles (pure black UI)
   introContainer: {
     flex: 1,
-    backgroundColor: '#000',
+    backgroundColor: colors.background,
   },
   introContent: {
     padding: 24,
@@ -328,13 +414,13 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   introTitle: {
-    color: '#fff',
+    color: colors.text,
     fontSize: 26,
     fontWeight: '800',
     marginTop: 12,
   },
   introSubtitle: {
-    color: '#aaa',
+    color: colors.textSecondary,
     fontSize: 14,
     textAlign: 'center',
   },
@@ -344,7 +430,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   introFeatureText: {
-    color: '#ddd',
+    color: colors.text,
     fontSize: 14,
   },
   introPrimaryButton: {

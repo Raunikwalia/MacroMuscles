@@ -13,7 +13,7 @@ const { privacyPolicy, termsOfUse } = require('./lib/legal');
 const { adminPage } = require('./lib/adminPage');
 const { groupsForName, cleanGroups, isCardio } = require('./lib/muscles');
 const {
-  METRICS, GOAL_TYPES, WORKOUT_SPLITS, CARDIO_TYPES, DIET_PREFERENCES, REPORT_REASONS, VISIBILITIES
+  METRICS, GOAL_TYPES, WORKOUT_SPLITS, CARDIO_TYPES, DIET_PREFERENCES, REPORT_REASONS, VISIBILITIES, MEALS
 } = require('./lib/constants');
 
 const { query, one, insert, transaction, list } = db;
@@ -568,7 +568,7 @@ app.delete('/api/account', ah(async (req, res) => {
     );
     await query('DELETE FROM workout_comments WHERE user_id = ?', [me], conn);
     await query('DELETE FROM workout_likes WHERE user_id = ?', [me], conn);
-    for (const table of ['workout_history', 'challenge_progress', 'daily_nutrition', 'user_goals', 'personal_bests',
+    for (const table of ['workout_history', 'challenge_progress', 'daily_nutrition', 'food_logs', 'user_goals', 'personal_bests',
       'user_statistics', 'user_profiles', 'body_measurements']) {
       await query('DELETE FROM ?? WHERE user_id = ?', [table, me], conn);
     }
@@ -740,6 +740,136 @@ app.get('/api/nutrition/weekly/:userId', selfOnly, ah(async (req, res) => {
     [req.user.id, start, end]
   );
   res.json(docs);
+}));
+
+// ----- Food log -----
+// Each entry is one food on one local calendar day ('YYYY-MM-DD'). The day's calorie
+// total is mirrored into daily_nutrition.consumed_calories so older screens stay right.
+
+const round1 = (n) => Math.round((Number(n) || 0) * 10) / 10;
+
+async function currentTargetCalories(userId) {
+  const goal = await one(
+    'SELECT target_calories FROM user_goals WHERE user_id = ? AND is_active = 1 ORDER BY createdAt DESC LIMIT 1',
+    [userId]
+  );
+  return goal?.target_calories || 1900;
+}
+
+async function dayTotals(userId, day) {
+  const row = await one(
+    `SELECT COALESCE(SUM(calories), 0) AS calories, COALESCE(SUM(protein), 0) AS protein,
+            COALESCE(SUM(carbs), 0) AS carbs, COALESCE(SUM(fat), 0) AS fat
+       FROM food_logs WHERE user_id = ? AND day = ?`,
+    [userId, day]
+  );
+  return { calories: round1(row.calories), protein: round1(row.protein), carbs: round1(row.carbs), fat: round1(row.fat) };
+}
+
+async function syncDailyCalories(userId, day) {
+  const totals = await dayTotals(userId, day);
+  await query(
+    `INSERT INTO daily_nutrition (_id, user_id, \`date\`, target_calories, consumed_calories)
+     VALUES (?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE consumed_calories = VALUES(consumed_calories)`,
+    [db.newId(), userId, new Date(day), await currentTargetCalories(userId), totals.calories]
+  );
+  return totals;
+}
+
+app.get('/api/food-log/recent', ah(async (req, res) => {
+  const rows = await query(
+    'SELECT name, meal, calories, protein, carbs, fat FROM food_logs WHERE user_id = ? ORDER BY createdAt DESC LIMIT 100',
+    [req.user.id]
+  );
+  const seen = new Set();
+  const recent = [];
+  for (const r of rows) {
+    const key = r.name.trim().toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    recent.push(r);
+    if (recent.length >= 12) break;
+  }
+  res.json(recent);
+}));
+
+// Per-day totals for a range ending at `end` (default today, UTC): { days: [{ date, calories, ..., target }] }
+app.get('/api/food-log/:userId/summary', selfOnly, ah(async (req, res) => {
+  const end = isDay(req.query.end) ? req.query.end : utcDay();
+  const count = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 31);
+  const dates = [];
+  for (let i = count - 1; i >= 0; i--) {
+    dates.push(utcDay(new Date(Date.parse(`${end}T00:00:00Z`) - i * 86400000)));
+  }
+  const [totals, targets, fallback] = await Promise.all([
+    query(
+      `SELECT day, SUM(calories) AS calories, SUM(protein) AS protein, SUM(carbs) AS carbs, SUM(fat) AS fat
+         FROM food_logs WHERE user_id = ? AND day IN (?) GROUP BY day`,
+      [req.user.id, dates]
+    ),
+    query(
+      'SELECT `date`, target_calories FROM daily_nutrition WHERE user_id = ? AND `date` BETWEEN ? AND ?',
+      [req.user.id, new Date(dates[0]), new Date(end)]
+    ),
+    currentTargetCalories(req.user.id)
+  ]);
+  const byDay = new Map(totals.map((t) => [t.day, t]));
+  const targetByDay = new Map(targets.map((t) => [utcDay(new Date(t.date)), t.target_calories]));
+  res.json({
+    days: dates.map((date) => {
+      const t = byDay.get(date) || {};
+      return {
+        date,
+        calories: round1(t.calories), protein: round1(t.protein), carbs: round1(t.carbs), fat: round1(t.fat),
+        target: targetByDay.get(date) || fallback
+      };
+    })
+  });
+}));
+
+app.get('/api/food-log/:userId/:date', selfOnly, ah(async (req, res) => {
+  const { date } = req.params;
+  if (!isDay(date)) return badRequest(res, 'A date in YYYY-MM-DD format is required');
+  const [entries, totals, daily] = await Promise.all([
+    query(
+      'SELECT _id, meal, name, calories, protein, carbs, fat, createdAt FROM food_logs WHERE user_id = ? AND day = ? ORDER BY createdAt ASC',
+      [req.user.id, date]
+    ),
+    dayTotals(req.user.id, date),
+    one('SELECT target_calories FROM daily_nutrition WHERE user_id = ? AND `date` = ?', [req.user.id, new Date(date)])
+  ]);
+  res.json({ date, entries, totals, target_calories: daily?.target_calories || (await currentTargetCalories(req.user.id)) });
+}));
+
+app.post('/api/food-log', writeLimiter, ah(async (req, res) => {
+  const { date, meal } = req.body;
+  const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 100) : '';
+  const calories = num(req.body.calories, { min: 0, max: 10000 });
+  const protein = num(req.body.protein, { min: 0, max: 1000 });
+  const carbs = num(req.body.carbs, { min: 0, max: 1000 });
+  const fat = num(req.body.fat, { min: 0, max: 1000 });
+  if (!isDay(date)) return badRequest(res, 'A date in YYYY-MM-DD format is required');
+  if (!MEALS.includes(meal)) return badRequest(res, 'Meal must be breakfast, lunch, dinner or snacks');
+  if (!name) return badRequest(res, 'Please enter a food name');
+  if (calories === undefined) return badRequest(res, 'Please enter the calories');
+  if ([calories, protein, carbs, fat].some(Number.isNaN)) return badRequest(res, 'Please enter valid numbers');
+
+  const id = await insert('food_logs', {
+    user_id: req.user.id, day: date, meal, name,
+    calories: round1(calories), protein: round1(protein), carbs: round1(carbs), fat: round1(fat)
+  });
+  const totals = await syncDailyCalories(req.user.id, date);
+  res.status(201).json({ message: 'Food logged', id, totals });
+}));
+
+app.delete('/api/food-log/:id', writeLimiter, ah(async (req, res) => {
+  if (!isId(req.params.id)) return badRequest(res, 'Invalid entry id');
+  const entry = await one('SELECT _id, day FROM food_logs WHERE _id = ? AND user_id = ?', [req.params.id, req.user.id]);
+  if (!entry) return res.status(404).json({ message: 'Entry not found' });
+  await query('DELETE FROM food_logs WHERE _id = ?', [entry._id]);
+  const totals = await syncDailyCalories(req.user.id, entry.day);
+  res.json({ message: 'Entry removed', totals });
 }));
 
 // ----- Goals -----

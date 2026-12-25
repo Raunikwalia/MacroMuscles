@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,10 @@ import { getCurrentUserId } from '../api/auth';
 import { getUserBadges, getUserLevel } from '../api/profileEnhancements';
 import { getAchievements, getUserStatistics } from '../api/profile';
 
+import { useTheme } from '../theme/ThemeContext';
 export default function AchievementsPage({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [userId, setUserId] = useState(null);
   const [badges, setBadges] = useState([]);
   const [achievements, setAchievements] = useState([]);
@@ -45,11 +48,11 @@ export default function AchievementsPage({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a1a" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surfaceSecondary} />
       
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#fff" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Achievements</Text>
         <View style={{ width: 24 }} />
@@ -130,10 +133,10 @@ export default function AchievementsPage({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: colors.surfaceSecondary,
   },
   header: {
     flexDirection: 'row',
@@ -141,23 +144,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
-    backgroundColor: '#1a1a1a',
+    backgroundColor: colors.surfaceSecondary,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
   },
   levelSection: {
     alignItems: 'center',
     paddingVertical: 30,
-    backgroundColor: '#2a2a2a',
+    backgroundColor: colors.surfaceTertiary,
     marginBottom: 20,
   },
   levelBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fff3cd',
+    backgroundColor: 'rgba(243,156,18,0.15)',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 25,
@@ -171,15 +174,15 @@ const styles = StyleSheet.create({
   },
   xpText: {
     fontSize: 16,
-    color: '#fff',
+    color: colors.text,
     marginBottom: 5,
   },
   nextLevelText: {
     fontSize: 14,
-    color: '#888',
+    color: colors.textTertiary,
   },
   section: {
-    backgroundColor: '#2a2a2a',
+    backgroundColor: colors.surfaceTertiary,
     marginHorizontal: 15,
     marginBottom: 20,
     borderRadius: 12,
@@ -188,7 +191,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
     marginBottom: 15,
   },
   badgesGrid: {
@@ -199,7 +202,7 @@ const styles = StyleSheet.create({
   badgeCard: {
     width: '48%',
     alignItems: 'center',
-    backgroundColor: '#3a3a3a',
+    backgroundColor: colors.surfaceTertiary,
     borderRadius: 12,
     padding: 15,
     marginBottom: 15,
@@ -215,19 +218,19 @@ const styles = StyleSheet.create({
   badgeName: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
     textAlign: 'center',
     marginBottom: 5,
   },
   badgeDescription: {
     fontSize: 12,
-    color: '#888',
+    color: colors.textTertiary,
     textAlign: 'center',
   },
   achievementCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#3a3a3a',
+    backgroundColor: colors.surfaceTertiary,
     borderRadius: 12,
     padding: 15,
     marginBottom: 10,
@@ -239,11 +242,11 @@ const styles = StyleSheet.create({
   achievementTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#fff',
+    color: colors.text,
   },
   achievementLevel: {
     fontSize: 14,
-    color: '#888',
+    color: colors.textTertiary,
     textTransform: 'capitalize',
   },
   statsGrid: {
@@ -252,7 +255,7 @@ const styles = StyleSheet.create({
   },
   statCard: {
     alignItems: 'center',
-    backgroundColor: '#3a3a3a',
+    backgroundColor: colors.surfaceTertiary,
     borderRadius: 12,
     padding: 15,
     width: '30%',
@@ -264,12 +267,12 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     fontSize: 12,
-    color: '#888',
+    color: colors.textTertiary,
     marginTop: 5,
   },
   noDataText: {
     textAlign: 'center',
-    color: '#888',
+    color: colors.textTertiary,
     fontSize: 16,
     paddingVertical: 20,
   },

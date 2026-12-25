@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -19,7 +19,10 @@ import { shareWorkout } from '../../api/social';
 import { getWorkoutHistory } from '../../api/profile';
 import { getCurrentUserId } from '../../api/auth';
 
+import { useTheme } from '../../theme/ThemeContext';
 export default function ShareWorkout({ navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const [userId, setUserId] = useState(null);
   const [workouts, setWorkouts] = useState([]);
   const [selectedWorkout, setSelectedWorkout] = useState(null);
@@ -111,16 +114,16 @@ export default function ShareWorkout({ navigation }) {
         
         <View style={styles.workoutStats}>
           <View style={styles.statItem}>
-            <Ionicons name="time-outline" size={16} color="#666" />
+            <Ionicons name="time-outline" size={16} color={colors.textSecondary} />
             <Text style={styles.statText}>{item.duration || 0} min</Text>
           </View>
           <View style={styles.statItem}>
-            <Ionicons name="flame-outline" size={16} color="#666" />
+            <Ionicons name="flame-outline" size={16} color={colors.textSecondary} />
             <Text style={styles.statText}>{item.calories_burned || 0} cal</Text>
           </View>
           {item.exercises && (
             <View style={styles.statItem}>
-              <Ionicons name="barbell-outline" size={16} color="#666" />
+              <Ionicons name="barbell-outline" size={16} color={colors.textSecondary} />
               <Text style={styles.statText}>{item.exercises.length} exercises</Text>
             </View>
           )}
@@ -169,11 +172,11 @@ export default function ShareWorkout({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#fff" />
+      <StatusBar barStyle={colors.statusBar} backgroundColor={colors.surface} />
       
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color="#333" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Share Workout</Text>
         <View style={{ width: 24 }} />
@@ -191,7 +194,7 @@ export default function ShareWorkout({ navigation }) {
           scrollEnabled={false}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Ionicons name="fitness-outline" size={64} color="#ccc" />
+              <Ionicons name="fitness-outline" size={64} color={colors.textTertiary} />
               <Text style={styles.emptyText}>No workouts to share</Text>
               <Text style={styles.emptySubtext}>
                 Complete some workouts first to share them
@@ -252,7 +255,7 @@ export default function ShareWorkout({ navigation }) {
             <TextInput
               style={styles.captionInput}
               placeholder="What's on your mind about this workout?"
-              placeholderTextColor="#999"
+              placeholderTextColor={colors.inputPlaceholder}
               value={caption}
               onChangeText={setCaption}
               multiline
@@ -293,10 +296,10 @@ export default function ShareWorkout({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   header: {
     flexDirection: 'row',
@@ -305,19 +308,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 15,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   content: {
     flex: 1,
     padding: 15,
   },
   workoutDetails: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 12,
     padding: 15,
     marginBottom: 15,
@@ -325,7 +328,7 @@ const styles = StyleSheet.create({
   detailsTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
     marginBottom: 12,
   },
   detailsGrid: {
@@ -335,20 +338,20 @@ const styles = StyleSheet.create({
   },
   detailItem: {
     width: '48%',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     padding: 12,
     borderRadius: 8,
     marginBottom: 8,
   },
   detailLabel: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     marginBottom: 4,
   },
   detailValue: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   photoSection: {
     marginBottom: 20,
@@ -367,11 +370,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderRadius: 12,
   },
   addPhotoButton: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderWidth: 2,
     borderColor: '#E53935',
     borderStyle: 'dashed',
@@ -389,7 +392,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
     marginBottom: 10,
     marginTop: 20,
   },
@@ -397,7 +400,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   workoutCard: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 12,
     padding: 15,
     marginBottom: 10,
@@ -406,7 +409,7 @@ const styles = StyleSheet.create({
   },
   selectedWorkout: {
     borderColor: '#E53935',
-    backgroundColor: '#fff5f5',
+    backgroundColor: 'rgba(229,57,53,0.12)',
   },
   workoutHeader: {
     flexDirection: 'row',
@@ -417,11 +420,11 @@ const styles = StyleSheet.create({
   workoutType: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   workoutDate: {
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
   },
   workoutStats: {
     flexDirection: 'row',
@@ -434,7 +437,7 @@ const styles = StyleSheet.create({
   statText: {
     marginLeft: 5,
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
   },
   selectedIndicator: {
     flexDirection: 'row',
@@ -443,7 +446,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: colors.border,
   },
   selectedText: {
     marginLeft: 5,
@@ -452,7 +455,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   captionInput: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 12,
     padding: 15,
     fontSize: 16,
@@ -462,7 +465,7 @@ const styles = StyleSheet.create({
   characterCount: {
     textAlign: 'right',
     fontSize: 12,
-    color: '#999',
+    color: colors.textTertiary,
     marginTop: 5,
   },
   visibilityContainer: {
@@ -474,7 +477,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 8,
@@ -486,7 +489,7 @@ const styles = StyleSheet.create({
   visibilityText: {
     marginLeft: 5,
     fontSize: 14,
-    color: '#666',
+    color: colors.textSecondary,
   },
   selectedVisibilityText: {
     color: '#fff',
@@ -502,7 +505,7 @@ const styles = StyleSheet.create({
     marginTop: 30,
   },
   shareButtonDisabled: {
-    backgroundColor: '#ccc',
+    backgroundColor: colors.surfaceTertiary,
   },
   shareButtonText: {
     color: '#fff',
@@ -514,12 +517,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
   },
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -529,12 +532,12 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 10,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#999',
+    color: colors.textTertiary,
     textAlign: 'center',
     marginTop: 5,
   },

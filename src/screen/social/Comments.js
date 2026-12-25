@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -17,7 +17,10 @@ import { getWorkoutComments, commentOnWorkout, likeComment, unlikeComment } from
 import { getCurrentUserId } from '../../api/auth';
 import ContentActionsSheet from '../../components/ContentActionsSheet';
 
+import { useTheme } from '../../theme/ThemeContext';
 export default function Comments({ route, navigation }) {
+  const { colors } = useTheme();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const { sharedWorkoutId } = route.params;
   const [userId, setUserId] = useState(null);
   const [comments, setComments] = useState([]);
@@ -157,13 +160,13 @@ export default function Comments({ route, navigation }) {
               canDelete: item.can_delete
             })}
           >
-            <Ionicons name="ellipsis-horizontal" size={16} color="#666" />
+            <Ionicons name="ellipsis-horizontal" size={16} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
         
         {item.replyTo && (
           <View style={styles.replyIndicator}>
-            <Ionicons name="return-up-left" size={14} color="#666" />
+            <Ionicons name="return-up-left" size={14} color={colors.textSecondary} />
             <Text style={styles.replyText}>Replying to {item.replyTo.user_name}</Text>
           </View>
         )}
@@ -193,7 +196,7 @@ export default function Comments({ route, navigation }) {
             style={styles.actionButton}
             onPress={() => handleReply(item)}
           >
-            <Ionicons name="chatbubble-outline" size={16} color="#666" />
+            <Ionicons name="chatbubble-outline" size={16} color={colors.textSecondary} />
             <Text style={styles.actionText}>Reply</Text>
           </TouchableOpacity>
         </View>
@@ -224,7 +227,7 @@ export default function Comments({ route, navigation }) {
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
-          <Ionicons name="arrow-back" size={24} color="#333" />
+          <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Comments</Text>
         <View style={{ width: 40 }} />
@@ -246,7 +249,7 @@ export default function Comments({ route, navigation }) {
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Ionicons name="chatbubble-outline" size={64} color="#ccc" />
+              <Ionicons name="chatbubble-outline" size={64} color={colors.textTertiary} />
               <Text style={styles.emptyText}>No comments yet</Text>
               <Text style={styles.emptySubtext}>Be the first to comment</Text>
             </View>
@@ -262,7 +265,7 @@ export default function Comments({ route, navigation }) {
               <Text style={styles.replyText}>Replying to {replyingTo.user_name}</Text>
             </View>
             <TouchableOpacity onPress={cancelReply}>
-              <Ionicons name="close" size={20} color="#666" />
+              <Ionicons name="close" size={20} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
         )}
@@ -308,20 +311,20 @@ export default function Comments({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     paddingHorizontal: 15,
     paddingVertical: 15,
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: colors.border,
   },
   backButton: {
     padding: 5,
@@ -329,7 +332,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#333',
+    color: colors.text,
   },
   loadingContainer: {
     flex: 1,
@@ -339,7 +342,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 10,
     fontSize: 16,
-    color: '#666',
+    color: colors.textSecondary,
   },
   commentsList: {
     padding: 15,
@@ -357,7 +360,7 @@ const styles = StyleSheet.create({
   },
   otherUserBubble: {
     alignSelf: 'flex-start',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: colors.surfaceSecondary,
   },
   commentHeader: {
     flexDirection: 'row',
@@ -371,11 +374,11 @@ const styles = StyleSheet.create({
   userName: {
     fontWeight: 'bold',
     fontSize: 14,
-    color: '#333',
+    color: colors.text,
   },
   commentDate: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 2,
   },
   moreButton: {
@@ -389,7 +392,7 @@ const styles = StyleSheet.create({
   },
   replyText: {
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
     marginLeft: 4,
     fontStyle: 'italic',
   },
@@ -398,7 +401,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: colors.border,
   },
   actionButton: {
     flexDirection: 'row',
@@ -409,7 +412,7 @@ const styles = StyleSheet.create({
   actionText: {
     marginLeft: 4,
     fontSize: 12,
-    color: '#666',
+    color: colors.textSecondary,
   },
   likedText: {
     color: '#e91e63',
@@ -420,7 +423,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: colors.border,
   },
   reactionButton: {
     marginRight: 12,
@@ -433,16 +436,16 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   inputContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopColor: colors.border,
     padding: 10,
   },
   replyBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: colors.background,
     padding: 8,
     borderRadius: 8,
     marginBottom: 8,
@@ -457,7 +460,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 20,
     paddingHorizontal: 15,
     paddingVertical: 10,
@@ -469,7 +472,7 @@ const styles = StyleSheet.create({
   characterCount: {
     textAlign: 'right',
     fontSize: 12,
-    color: '#999',
+    color: colors.textTertiary,
     marginTop: 4,
   },
   sendButton: {
@@ -482,7 +485,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
   },
   disabledButton: {
-    backgroundColor: '#ccc',
+    backgroundColor: colors.surfaceTertiary,
   },
   emptyContainer: {
     flex: 1,
@@ -493,12 +496,12 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#666',
+    color: colors.textSecondary,
     marginTop: 10,
   },
   emptySubtext: {
     fontSize: 14,
-    color: '#999',
+    color: colors.textTertiary,
     textAlign: 'center',
     marginTop: 5,
   },

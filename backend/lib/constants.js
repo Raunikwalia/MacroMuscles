@@ -8,5 +8,6 @@ module.exports = {
   CARDIO_TYPES: ['light', 'moderate', 'intense', 'running', 'cycling', 'swimming', 'walking', 'elliptical', 'other', null],
   DIET_PREFERENCES: ['weight_loss', 'muscle_gain', 'maintenance', 'vegan', 'vegetarian', 'keto', '', null],
   REPORT_REASONS: ['spam', 'harassment', 'hate', 'nudity', 'violence', 'self_harm', 'misinformation', 'other'],
-  VISIBILITIES: ['public', 'friends', 'private']
+  VISIBILITIES: ['public', 'friends', 'private'],
+  MEALS: ['breakfast', 'lunch', 'dinner', 'snacks']
 };

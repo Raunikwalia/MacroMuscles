@@ -9,20 +9,23 @@ import { recoveryLevel, describeDays, RECOVERY_LEVELS } from '../utils/muscleRec
 
 const MIRROR = `translate(${VIEW_W}, 0) scale(-1, 1)`;
 
-function Figure({ side, recovery, recoveryDays, selected, onSelect, palette }) {
+const paletteFor = (isDarkMode) => (isDarkMode
+  ? { body: '#24272f', rested: '#454b58', outline: '#0b0c10', highlight: '#ffffff' }
+  : { body: '#d9dce3', rested: '#b4bac6', outline: '#f4f5f8', highlight: '#111111' });
+
+function Figure({ side, fillFor, selected, onSelect, palette }) {
   const muscleShapes = Object.entries(MUSCLES).flatMap(([group, views]) =>
     (views[side] || []).map((d, i) => {
-      const level = recoveryLevel(recovery[group], recoveryDays);
       const isSelected = selected === group;
       return (
         <Path
           key={`${group}-${i}`}
           d={d}
-          fill={level ? level.color : palette.rested}
+          fill={fillFor(group)}
           stroke={isSelected ? palette.highlight : palette.outline}
           strokeWidth={isSelected ? 2.4 : 1.2}
           strokeLinejoin="round"
-          onPress={() => onSelect(group)}
+          onPress={onSelect ? () => onSelect(group) : undefined}
         />
       );
     })
@@ -64,9 +67,11 @@ export default function MuscleMap({ recovery = {}, recoveryDays = 3 }) {
   const { colors, isDarkMode } = useTheme();
   const [selected, setSelected] = useState(null);
 
-  const palette = isDarkMode
-    ? { body: '#24272f', rested: '#454b58', outline: '#0b0c10', highlight: '#ffffff' }
-    : { body: '#d9dce3', rested: '#b4bac6', outline: '#f4f5f8', highlight: '#111111' };
+  const palette = paletteFor(isDarkMode);
+  const fillFor = (group) => {
+    const level = recoveryLevel(recovery[group], recoveryDays);
+    return level ? level.color : palette.rested;
+  };
 
   const toggle = (group) => setSelected((cur) => (cur === group ? null : group));
   const selectedLevel = selected ? recoveryLevel(recovery[selected], recoveryDays) : null;
@@ -101,8 +106,7 @@ export default function MuscleMap({ recovery = {}, recoveryDays = 3 }) {
             <View style={styles.figureBox}>
               <Figure
                 side={side}
-                recovery={recovery}
-                recoveryDays={recoveryDays}
+                fillFor={fillFor}
                 selected={selected}
                 onSelect={toggle}
                 palette={palette}
@@ -137,6 +141,39 @@ export default function MuscleMap({ recovery = {}, recoveryDays = 3 }) {
       <Text style={[styles.note, { color: colors.textTertiary }]}>
         An estimate based on when you last trained each muscle, not a medical assessment. Listen to your body.
       </Text>
+    </View>
+  );
+}
+
+/**
+ * Small front/back figures with the given muscle groups filled in `color`.
+ * Used to show what a workout or exercise trains. Not interactive.
+ */
+export function MuscleHighlight({ groups = [], color = '#E53935', height = 150, showLabels = true }) {
+  const { colors, isDarkMode } = useTheme();
+  const palette = paletteFor(isDarkMode);
+  const active = new Set(groups);
+  const fillFor = (group) => (active.has(group) ? color : palette.rested);
+  const names = groups.map((g) => MUSCLE_LABELS[g]).filter(Boolean).join(', ');
+
+  return (
+    <View
+      style={[styles.figures, { height }]}
+      accessible
+      accessibilityLabel={names ? `Muscles worked: ${names}` : 'No specific muscles'}
+    >
+      {['front', 'back'].map((side) => (
+        <View key={side} style={styles.figureCol}>
+          <View style={{ flex: 1, aspectRatio: VIEW_W / VIEW_H }}>
+            <Figure side={side} fillFor={fillFor} palette={palette} />
+          </View>
+          {showLabels && (
+            <Text style={[styles.sideLabel, { color: colors.textTertiary }]}>
+              {side === 'front' ? 'Front' : 'Back'}
+            </Text>
+          )}
+        </View>
+      ))}
     </View>
   );
 }

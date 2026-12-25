@@ -299,6 +299,21 @@ const SCHEMA = [
     KEY idx_target (target_type, target_id, status)
   ) ${TABLE_OPTIONS}`,
 
+  `CREATE TABLE IF NOT EXISTS food_logs (
+    _id ${ID} PRIMARY KEY,
+    user_id ${ID},
+    day CHAR(10) NOT NULL,
+    meal VARCHAR(16) NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    calories DOUBLE NOT NULL DEFAULT 0,
+    protein DOUBLE NOT NULL DEFAULT 0,
+    carbs DOUBLE NOT NULL DEFAULT 0,
+    fat DOUBLE NOT NULL DEFAULT 0,
+    ${TIMESTAMPS},
+    KEY idx_user_day (user_id, day),
+    KEY idx_user_created (user_id, createdAt)
+  ) ${TABLE_OPTIONS}`,
+
   `CREATE TABLE IF NOT EXISTS body_measurements (
     _id ${ID} PRIMARY KEY,
     user_id ${ID},
