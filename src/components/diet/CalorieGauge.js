@@ -24,6 +24,7 @@ export default function CalorieGauge({ consumed, target, colors, size = 260 }) {
 
   return (
     <View style={{ alignItems: 'center' }}>
+      <View style={{ width: size, height }}>
       <Svg width={size} height={height}>
         <Defs>
           <LinearGradient id="gaugeGradient" x1="0" y1="0" x2="1" y2="0">
@@ -50,10 +51,12 @@ export default function CalorieGauge({ consumed, target, colors, size = 260 }) {
           </>
         )}
       </Svg>
-      <View style={[styles.center, { top: size * 0.2 }]}>
+      {/* Text sits inside the arc, anchored to its bottom so it never spills below */}
+      <View style={[styles.center, { left: stroke * 2, right: stroke * 2, bottom: stroke / 2 }]}>
         <Text style={[styles.status, { color: statusColor }]}>{STATUS_LABELS[status]}</Text>
         <Text style={[styles.value, { color: colors.text }]}>{formatNumber(consumed)}</Text>
         <Text style={[styles.caption, { color: colors.textSecondary }]}>of {formatNumber(target)} kcal</Text>
+      </View>
       </View>
       <Text style={[styles.left, { color: colors.textSecondary }]}>
         {consumed > target
@@ -66,8 +69,8 @@ export default function CalorieGauge({ consumed, target, colors, size = 260 }) {
 
 const styles = StyleSheet.create({
   center: { position: 'absolute', alignItems: 'center' },
-  status: { fontSize: 14, fontWeight: '700', letterSpacing: 0.3, marginBottom: 2 },
-  value: { fontSize: 52, fontWeight: '800', letterSpacing: -1 },
-  caption: { fontSize: 13, marginTop: -2 },
-  left: { fontSize: 13, fontWeight: '600', marginTop: 4 },
+  status: { fontSize: 14, lineHeight: 18, fontWeight: '700', letterSpacing: 0.3 },
+  value: { fontSize: 48, lineHeight: 54, fontWeight: '800', letterSpacing: -1, includeFontPadding: false },
+  caption: { fontSize: 13, lineHeight: 17 },
+  left: { fontSize: 14, lineHeight: 18, fontWeight: '700', marginTop: 12 },
 });
