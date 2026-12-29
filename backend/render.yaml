@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: macromuscles-backend
+    env: node
+    plan: free # sleeps after ~15 min idle; switch to starter to stay always-on
+    rootDir: .
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      # Set these in the Render dashboard (never commit them):
+      # mysql://user:password@host:port/macromuscles (TiDB Cloud, Aiven, etc.)
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ADMIN_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
+      # Email via Brevo's HTTPS API (works on the free plan, which blocks SMTP)
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

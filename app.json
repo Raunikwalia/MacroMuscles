@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "MacroMuscles",
+    "slug": "macroMuscles",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#000000"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.macromuscles.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "MacroMuscles uses your photo library so you can choose a profile photo or attach a photo to a workout you share.",
+        "NSCameraUsageDescription": "MacroMuscles uses the camera so you can take a profile photo or a photo of your workout to share.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#000000"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.macromuscles.app",
+      "versionCode": 1,
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MacroMuscles uses your photo library so you can choose a profile photo or attach a photo to a workout you share.",
+          "cameraPermission": "MacroMuscles uses the camera so you can take a profile photo or a photo of your workout to share."
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
